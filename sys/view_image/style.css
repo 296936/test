@@ -1,0 +1,11 @@
+.vcard-image-view { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #000 center/cover no-repeat; color: #fff; font: 1.5rem/1.35 Fairfax, monospace; }
+.vcard-image-view[hidden] { display: none !important; }
+.vcard-image-home { box-sizing: border-box; height: 100%; overflow: auto; padding: calc(var(--vcard-view-player-height, 5rem) + 1em) 1em 1em; text-align: center; }
+.vcard-image-home h1 { margin: 0; }
+.vcard-image-home h2 { margin: 1em 0 .25em; font-size: 1em; }
+.vcard-image-home a { display: block; color: inherit; }
+.vcard-image-home[hidden], .vcard-image-reel[hidden] { display: none; }
+.vcard-image-reel { position: absolute; top: 0; left: 0; width: 100%; box-sizing: border-box; will-change: transform; padding: 0 1em; text-align: center; }
+.vcard-image-reel.is-audio-only { padding-top: calc(var(--vcard-view-player-height, 5rem) + 1em); }
+.vcard-image-reel .vcard-verse { display: block; margin: 0; padding: 0 0 1em; }
+.vcard-image-reel .vcard-text-note { display: block; padding-bottom: 1em; }

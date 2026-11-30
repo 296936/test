@@ -1,0 +1,49 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_mask",
+  "profile_sha256": "ea2c9a426444adef152cf3106ee8357f1c762ce53913617a5a4d6ad04c5f0e34",
+  "files": {
+    "003": {
+      "sha256": "a355c0e3d72b66150c49081c1fab95faad901c7d7e27579b0b9001e47bdec78b",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "003.png",
+        "source": "cobj",
+        "cobj_sha256": "405b7ada15e70f5bfcf2914886b60825708ff3c31b84ab8144ced1c29c01ac67",
+        "mask_sha256": "0ea9b522bac81fefaf5664aaa69dfc4a4cb5c17b49c6076903ff0abfd7678737"
+      },
+      "deploy_sha256": "479ee1cf3df9deb48f5220f2ef0e72f2c1c87db6d2731eda26ce0e7ffacb88a8",
+      "deploy_output_sha256": "0ea9b522bac81fefaf5664aaa69dfc4a4cb5c17b49c6076903ff0abfd7678737"
+    },
+    "008": {
+      "sha256": "87cb924c813d79d65922e62741ebd0114d62ea15184513178eb42b3da4934820",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "008.png",
+        "source": "cobj",
+        "cobj_sha256": "73063023857ab469148b3cfdb05c722b3eb71f75f128700016407da40b5b415c",
+        "mask_sha256": "4dc073c68b2b0570949d8315e833b14e27189eea8e522dcdeb19fc4d51b01c4e"
+      },
+      "deploy_sha256": "2a491fea37e60fa94da827d022644a3ff3cbf34649d51a074a7eefc59b3af3a2",
+      "deploy_output_sha256": "4dc073c68b2b0570949d8315e833b14e27189eea8e522dcdeb19fc4d51b01c4e"
+    },
+    "029": {
+      "sha256": "d80138a3140fe6dbc071cdbbed5c0784bf996f6e2e4ccfd416d06d5b93ea79e4",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "029.png",
+        "source": "cobj",
+        "cobj_sha256": "6e941b7d3bbd2651dfdce3319a1b0c3d328633b45546af9e1a726d9f6125ecbc",
+        "mask_sha256": "1240de5aedb7c569200194a03fda0eed686d72713161c139ac7370096abd3793"
+      },
+      "deploy_sha256": "0926972df40e637a99a27bcb4868a915d85e151334e63b4c250573fd34737615",
+      "deploy_output_sha256": "1240de5aedb7c569200194a03fda0eed686d72713161c139ac7370096abd3793"
+    }
+  }
+}

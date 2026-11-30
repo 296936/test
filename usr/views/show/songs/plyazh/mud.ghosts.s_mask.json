@@ -1,0 +1,35 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_mask",
+  "profile_sha256": "ea2c9a426444adef152cf3106ee8357f1c762ce53913617a5a4d6ad04c5f0e34",
+  "files": {
+    "005": {
+      "sha256": "75e6e55425887d9eff653b55606515a04878477e19442820e332514a65d0c7bc",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "005.png",
+        "source": "cobj",
+        "cobj_sha256": "36b5232be0da810857eff9c78f8bf64dab256411564decacd9fbf19c975e5c4f",
+        "mask_sha256": "abf192bca054ed9ac9bf1762b37a27a4e453cb49d3e0599fb285f0561d7d1a1a"
+      },
+      "deploy_sha256": "3a004deb005258107f9f8e92fc6e70bd2e6f76b9e4e2e8179d8320f94da4f3d5",
+      "deploy_output_sha256": "abf192bca054ed9ac9bf1762b37a27a4e453cb49d3e0599fb285f0561d7d1a1a"
+    },
+    "009": {
+      "sha256": "4e08a927105dad9ef1284adb8f0c3df61f1db626c962fa2d2055f9c877c0d8c9",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "009.png",
+        "source": "cobj",
+        "cobj_sha256": "30a2cdb97eee878078071c70229a34cb08315cda1d873e2f858969e54fb66c6d",
+        "mask_sha256": "7cfd820427e3b999ca98663f1fa79cd05bd2432b575a1381101de39f1601eba9"
+      },
+      "deploy_sha256": "6d64ccfe3c81c40fff8d2a09bfea83a2bde324af52c457559edfca4d01c0f5a9",
+      "deploy_output_sha256": "7cfd820427e3b999ca98663f1fa79cd05bd2432b575a1381101de39f1601eba9"
+    }
+  }
+}

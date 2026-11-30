@@ -1,0 +1,49 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_mask",
+  "profile_sha256": "ea2c9a426444adef152cf3106ee8357f1c762ce53913617a5a4d6ad04c5f0e34",
+  "files": {
+    "004": {
+      "sha256": "f58dd7839a64e1d10a4bb705c7f80989d090d0143fb9547ae3ff5e02011c8208",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "004.png",
+        "source": "cobj",
+        "cobj_sha256": "d598003383491e736cc69f73d19966051a78d84e1858a637e9237db77af3f7ca",
+        "mask_sha256": "9f8b1b6c458e3dc51717d40b736ebfac90524fb71b883f82d0b6c6454e8097e4"
+      },
+      "deploy_sha256": "5f22af83a04e8a8ad57b32344c2f9ff4638df6f7bf7e6373c5cdbfca3b9dd58d",
+      "deploy_output_sha256": "9f8b1b6c458e3dc51717d40b736ebfac90524fb71b883f82d0b6c6454e8097e4"
+    },
+    "006": {
+      "sha256": "16feaa52fc95f7051bcf2563db9fa29e50527fbbd6c831933a5370e63ecd3fc1",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "006.png",
+        "source": "cobj",
+        "cobj_sha256": "62aad96d499e5430b3df4ba8a4d0c89a7a5d2d1eb0b4f121de93b2945316e6bd",
+        "mask_sha256": "ed30582d60460f3fdff92e370c4488f64ab14ac282c40ecb56f332b00c0497d6"
+      },
+      "deploy_sha256": "95f860497fc87d243d62e007ec9232fe4f38fd272041651664f5bbccf1a343df",
+      "deploy_output_sha256": "ed30582d60460f3fdff92e370c4488f64ab14ac282c40ecb56f332b00c0497d6"
+    },
+    "025": {
+      "sha256": "ab1fa23aeed9d77c4c445e9b3b1962173638793deea4a19e0e9ffb3d0fb3e7a7",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "025.png",
+        "source": "cobj",
+        "cobj_sha256": "63bfa579a2053d79996feda2080c5d8e090d8f190642c9ce82ce7bdc0e9f2f49",
+        "mask_sha256": "276218eab32cd79760634976a52287cd28a609fb7f3c0123fdba56013d162e19"
+      },
+      "deploy_sha256": "90c0461e1cc389c3dc16ad7c60b63c1a0b832ab553f93d31be49811f9b7a03fb",
+      "deploy_output_sha256": "276218eab32cd79760634976a52287cd28a609fb7f3c0123fdba56013d162e19"
+    }
+  }
+}

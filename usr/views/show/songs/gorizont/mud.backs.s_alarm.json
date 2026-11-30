@@ -1,0 +1,19 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_alarm",
+  "profile_sha256": "480ab06fdbb09ebae6c837e3eb679dd5be99e129809b972d1f72cca4e485f81a",
+  "files": {
+    "026": {
+      "sha256": "efc41dd50aaf325f778b59839f894f1de0c5c022f779d6940440b49c923c42d8",
+      "input_mode": "color",
+      "parameters": {
+        "black": 13,
+        "white": 34,
+        "gamma": 1,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "c88859bc37977fa948bb17e3c889b77d82bcdd6a801c9feaeb680d894f67abb5"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_inverse",
+  "profile_sha256": "480ab06fdbb09ebae6c837e3eb679dd5be99e129809b972d1f72cca4e485f81a",
+  "files": {
+    "002": {
+      "sha256": "88e9293af39b61f01f858ae82058c191ed71c8cc5b33c4b8afe7278a9834205e",
+      "input_mode": "color",
+      "parameters": {
+        "threshold": 86,
+        "invert": 1,
+        "radius": 0,
+        "strength": 0,
+        "bias": 0,
+        "black": 49,
+        "white": 123,
+        "gamma": 1,
+        "out_black": 0,
+        "out_white": 255,
+        "apply_bitmap": 1
+      },
+      "deploy_sha256": "28a9e3cc64febfe3f52f5274ed77cb92a65dd9d6c8a71cc80f8e55dc7c571ecb"
+    },
+    "003": {
+      "sha256": "34b132a5a7130b2a22d4e071a00a368e316c2c726bfe7cf6150c458cc45fe95c",
+      "input_mode": "color",
+      "parameters": {
+        "threshold": 62,
+        "invert": 1,
+        "radius": 0,
+        "strength": 0,
+        "bias": 0,
+        "black": 37,
+        "white": 86,
+        "gamma": 1,
+        "out_black": 0,
+        "out_white": 255,
+        "apply_bitmap": 1
+      },
+      "deploy_sha256": "272fb0d9214b0760564ed1b50d247c243933a9559f18d6e06a8a38977475dfeb"
+    }
+  }
+}

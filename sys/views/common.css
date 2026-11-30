@@ -1,0 +1,26 @@
+.vcard-player-dock .plyr--audio .vcard-view-button,
+.vcard-player-dock .plyr--audio .vcard-player-settings {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+}
+.vcard-player-dock .plyr--audio .vcard-player-settings { margin-inline-start: auto; }
+.vcard-player-dock .plyr--audio :is(.vcard-view-button, .vcard-player-settings) svg {
+  display: block;
+  width: .95em;
+  height: .95em;
+}
+.vcard-player-dock .plyr__control.vcard-view-button svg { fill: none; }
+.vcard-player-topline .vcard-view-pin { flex: 0 0 auto; }
+.vcard-player-topline .plyr__control.vcard-view-pin svg { fill: none; }
+.vcard-player-dock { transition: translate .25s ease; }
+.vcard-player-dock.is-view-player-hidden { translate: 0 calc(-100% - 1em); pointer-events: none; }
+.vcard-player-reveal { position: fixed; inset: 0 0 auto; height: .45rem; z-index: 2147483646; }
+html[data-vcard-show="off"] body { background: #000 !important; }
+html[data-vcard-show="off"] .song__preview-image,
+html[data-vcard-show="off"] .vcard-visualization,
+html[data-vcard-show="off"] .vcard-show-setting,
+html[data-vcard-show="off"] body:before, html[data-vcard-show="off"] body:after { display: none !important; }
+html[data-vcard-covered="true"] { overflow: hidden; }
+html[data-vcard-covered="true"] .vcard-player-dock { position: fixed; top: 0; z-index: 1000; }
+@media (prefers-reduced-motion: reduce) { .vcard-player-dock { transition: none; } }

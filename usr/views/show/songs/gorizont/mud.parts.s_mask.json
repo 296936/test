@@ -1,0 +1,21 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_mask",
+  "profile_sha256": "ea2c9a426444adef152cf3106ee8357f1c762ce53913617a5a4d6ad04c5f0e34",
+  "files": {
+    "026": {
+      "sha256": "ad9eb47ab3acf153ca65a6c8cd24d8ee928916a284d60619755746aae48cbbae",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "026.png",
+        "source": "cobj",
+        "cobj_sha256": "ef06a7f29bdec387e725972efaaa4691a91ccbc41e87508a636beac6c37d44eb",
+        "mask_sha256": "13e992ac7860ddeb635ee817ec91817f3e4fa2746ed64624a6091005f5e09aa1"
+      },
+      "deploy_sha256": "5c233594269c282aa0bce7668f3d46a9c02455594b436e2f2614161c6f1f5eb8",
+      "deploy_output_sha256": "13e992ac7860ddeb635ee817ec91817f3e4fa2746ed64624a6091005f5e09aa1"
+    }
+  }
+}

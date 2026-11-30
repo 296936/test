@@ -1,0 +1,3 @@
+.vcard-text-view { position: fixed; inset: var(--vcard-view-player-height, 5rem) 0 0; width: 100%; height: calc(100dvh - var(--vcard-view-player-height, 5rem)); border: 0; z-index: 100; background: #000; }
+.vcard-text-view[hidden] { display: none !important; }
+html[data-view-player-hidden="true"] .vcard-text-view { top: 0; height: 100dvh; }

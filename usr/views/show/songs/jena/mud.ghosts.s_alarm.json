@@ -1,0 +1,31 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_alarm",
+  "profile_sha256": "480ab06fdbb09ebae6c837e3eb679dd5be99e129809b972d1f72cca4e485f81a",
+  "files": {
+    "004": {
+      "sha256": "a9721b4efd2999511c7e3e9027f020cc0a8b7cc7aab988cc0a1f6e66f37edbbd",
+      "input_mode": "color",
+      "parameters": {
+        "black": 30,
+        "white": 94,
+        "gamma": 1,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "f186dd7c6fede924e8263625a926f70659c3fa6c0be20250aed860e9dd041682"
+    },
+    "012": {
+      "sha256": "4c00964424302f8fb4b88f0296b7ff795e32a8353171d6b2c922bce9055eec44",
+      "input_mode": "color",
+      "parameters": {
+        "black": 20,
+        "white": 64,
+        "gamma": 1,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "8844c59e70e25dec22fc58466973a4307d8c514e5ff280dee1cfbd56da5493d2"
+    }
+  }
+}

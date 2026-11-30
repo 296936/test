@@ -1,0 +1,49 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_mask",
+  "profile_sha256": "ea2c9a426444adef152cf3106ee8357f1c762ce53913617a5a4d6ad04c5f0e34",
+  "files": {
+    "014": {
+      "sha256": "a50682772ce5d4a60aa4301ab22747a54dbe822df74b2fea17e3794a433aeec3",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "014.png",
+        "source": "cobj",
+        "cobj_sha256": "7b481e0baefbad27c78d46ed5096a6f2c17f9bee5f7e269669b8fe24ab220fe0",
+        "mask_sha256": "4c64da3e4780ad9320f92a68c71dd63b2c36fea5d5867470ad20be605a7c9c64"
+      },
+      "deploy_sha256": "fbe318f4a795872af5842e525a9f7c488b30f293f2b965a7b6f266f9415490d0",
+      "deploy_output_sha256": "4c64da3e4780ad9320f92a68c71dd63b2c36fea5d5867470ad20be605a7c9c64"
+    },
+    "016": {
+      "sha256": "3cc1d07e1ad165c6e2b532b9ab656ff4837595298dd9fa66812d30eeaaa7afbe",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "016.png",
+        "source": "cobj",
+        "cobj_sha256": "3e5a561b2809b0e2f3729d49da3c4428c6078fb0a1a12284821c18d75166bfae",
+        "mask_sha256": "3744318dfeb6ba720343465d10ee1324fbec5e90379ccdb68f0e0733568884dd"
+      },
+      "deploy_sha256": "439c3431f792d910f3e5e5293d73a1a14b7f743425dfac1b99daa5d7c268976c",
+      "deploy_output_sha256": "3744318dfeb6ba720343465d10ee1324fbec5e90379ccdb68f0e0733568884dd"
+    },
+    "017": {
+      "sha256": "b50e62c1d13a787141314d2fb58c38ea8c6cd2c95456adcea35f5199abb3c01c",
+      "input_mode": "color",
+      "parameters": {
+        "width": 1280,
+        "height": 720,
+        "file": "017.png",
+        "source": "cobj",
+        "cobj_sha256": "baa7feea9fcd3d75cb4ee7ab7d073c857da860fb810ebdd663f31a5dbeac6053",
+        "mask_sha256": "154d13e0511e3823651dd69ad611e0e329d041b14b77b4d37fa7cc1018881bd1"
+      },
+      "deploy_sha256": "a314a87bfa38018951018479b7646885704c3fd4ebdd9b5feebe30e2634e36b0",
+      "deploy_output_sha256": "154d13e0511e3823651dd69ad611e0e329d041b14b77b4d37fa7cc1018881bd1"
+    }
+  }
+}

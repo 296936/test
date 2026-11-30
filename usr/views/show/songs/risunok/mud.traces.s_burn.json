@@ -1,0 +1,43 @@
+{
+  "format": "aliswb-style-params-1",
+  "style": "s_burn",
+  "profile_sha256": "480ab06fdbb09ebae6c837e3eb679dd5be99e129809b972d1f72cca4e485f81a",
+  "files": {
+    "002": {
+      "sha256": "19e2af79bcd7caa46c2ef761dcddb323cc08d6e313ee501b2548e930aa258a30",
+      "input_mode": "color",
+      "parameters": {
+        "black": 23,
+        "white": 75,
+        "gamma": 1.38,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "108abea53096410b3306b6af86709c16f2d1c5e0ae240bf86c0f2daefb39bd38"
+    },
+    "022": {
+      "sha256": "e75afe2f782cfc1d9184a8e599f3bb858bcb2f1bf8d4b472f2588fee94fea47d",
+      "input_mode": "color",
+      "parameters": {
+        "black": 38,
+        "white": 173,
+        "gamma": 1.09,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "21176cb106ea7af32cbb7fc8a73f673ad5e6d2ed9fd18a0346e2fee05a32b521"
+    },
+    "025": {
+      "sha256": "7f2e9ed5e16cd440e55a7f38011d34c82012a1e934f2d2990740951dc2218182",
+      "input_mode": "color",
+      "parameters": {
+        "black": 28,
+        "white": 163,
+        "gamma": 1.6,
+        "out_black": 0,
+        "out_white": 255
+      },
+      "deploy_sha256": "dce23bb0574313c6f7e2e5421a41a8ba4acd53996bb64727ddf32363121953fa"
+    }
+  }
+}
