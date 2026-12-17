@@ -1,0 +1,614 @@
+@font-face {
+  font-family: "DejaVu LGC Sans Mono";
+  src: url("fonts/dejavu-lgc-sans-mono.woff2?v=2548c0ac11d2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Fairfax;
+  src: url("fonts/fairfax.woff2?v=f69bd80d524b") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: PRINTF;
+  src: url("fonts/art_font.woff2?v=cdb3acf019cc") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --ink: #f4f4f4;
+  --accent: #ffd454;
+  /* Титры TVFLOW относительно шрифта страницы. 1rem = 100%. */
+  --flow-font-size: 2.2rem;
+  /* Имя исполнителя и лиса относительно шрифта страницы. 1rem = 100%. */
+  --artist-font-size: 1.5rem;
+  /* TVFLOW. Насыщенность полутонов фото и кромки букв от 0% до 100%. */
+  --flow-photo-color: 100%;
+  /* TVFLOW. Доля акцентного цвета в тонировке букв. */
+  --flow-text-color: 0%;
+  color-scheme: dark;
+  background: #000;
+  color: var(--ink);
+  /* Базовый размер страницы с учётом масштаба из настроек. */
+  font: calc(1.5rem * var(--font-scale, 1))/1.35 "DejaVu LGC Sans Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+body { isolation: isolate; min-height: 100vh; margin: 0; }
+.photo-backdrop:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  opacity: .1683;
+  pointer-events: none;
+}
+.photo-frame {
+  position: relative;
+  isolation: isolate;
+  width: var(--photo-width);
+  background: var(--ink);
+}
+.photo-frame img { display: block; width: 100%; height: auto; filter: grayscale(1); mix-blend-mode: multiply; }
+.photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: linear-gradient(to right, #000 1px, transparent 1px),
+                    linear-gradient(to bottom, #000 1px, transparent 1px);
+  background-size: 5px 5px;
+  opacity: .5;
+}
+a { color: inherit; }
+button, input { font: inherit; }
+button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: .2em .45em;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+[aria-current], a:hover, button:hover:not(:disabled) { color: var(--accent); }
+
+.page-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.page-layout > :not(footer) {
+  /* Пропорция полосы в альбомной ориентации. */
+  width: min(100%, calc(100vh * (10 / 14)));
+  width: min(100%, calc(100dvh * (10 / 14)));
+  margin-inline: auto;
+}
+
+.player, .player-modes, #player-settings, footer { font-family: Fairfax, monospace; }
+.player-dock, #player-settings {
+  /* Доля основного цвета в рамке плеера и настроек. */
+  border: 1px solid color-mix(in srgb, var(--ink) 65%, #000);
+}
+.player, .index .track-details, .song-about, footer {
+  color: color-mix(in srgb, var(--ink) 65%, #000);
+}
+.player-dock {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  container-type: inline-size;
+  background: #000;
+  box-shadow:
+    0 .25em .5em -.1em rgb(0 0 0 / 82%),
+    0 .45em 1em -.2em rgb(0 0 0 / 68%),
+    0 .65em 1.8em -.4em rgb(0 0 0 / 48%);
+}
+/* При снятом пине за верхний край уходят только органы управления. */
+.player-dock.is-unpinned { top: calc(-1 * var(--controls-height, 0px)); }
+.player {
+  line-height: 1.05;
+  accent-color: currentColor;
+}
+.player-heading { display: grid; grid-template-columns: minmax(0, 1fr) 1.4em; }
+#player-pin {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
+}
+#player-pin svg { width: .92em; height: .92em; }
+#player-pin[aria-pressed="false"] svg { opacity: .6; transform: rotate(35deg); }
+.player-controls {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25em;
+  padding: .08em .3em;
+}
+.player-controls button {
+  display: grid;
+  place-items: center;
+  width: max(24px, 1.5em);
+  height: max(24px, 1.5em);
+  padding: 0;
+}
+.play-icon, .next-icon::before {
+  width: 1.04em;
+  height: 1.05em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+#play.is-playing .play-icon {
+  width: .9em;
+  height: .9em;
+  clip-path: none;
+}
+.next-icon { display: flex; align-items: center; gap: .08em; }
+.next-icon::before { content: ""; width: .75em; height: .92em; }
+.next-icon::after { content: ""; width: .16em; height: .92em; background: currentColor; }
+#settings-toggle svg { width: 1.3em; height: 1.3em; }
+.player button:hover:not(:disabled) { color: inherit; }
+.player :focus-visible { outline-color: color-mix(in srgb, var(--ink) 65%, #000); }
+.player button:enabled:focus-visible { color: #000; background: color-mix(in srgb, var(--ink) 65%, #000); }
+@media (hover: hover) and (pointer: fine) {
+  .player button:enabled:hover { color: #000; background: color-mix(in srgb, var(--ink) 65%, #000); }
+}
+#track-title, .portal #portal-lyrics {
+  font: .92em/1 Fairfax, monospace;
+  text-transform: uppercase;
+}
+#track-title {
+  overflow: hidden;
+  color: #000;
+  background: var(--accent) linear-gradient(90deg, rgb(0 0 0 / 88%) 0%, rgb(0 0 0 / 72%) 3%,
+    rgb(0 0 0 / 20%) 5.5%, transparent 8% 92%, rgb(0 0 0 / 20%) 94.5%,
+    rgb(0 0 0 / 72%) 97%, rgb(0 0 0 / 88%) 100%);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+#track-title.is-scrolling { text-align: start; text-overflow: clip; }
+.is-scrolling .track-title-run { display: inline-flex; vertical-align: top; }
+.is-scrolling .track-title-text { flex: none; }
+.is-scrolling .track-title-text::after { content: "\00a0"; }
+.player-sliders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, min(25%, 6em));
+  align-items: center;
+  gap: .25em;
+}
+.volume-icon { width: 1em; height: 1em; }
+.player-sliders input {
+  --range-height: .4em;
+  --range-thumb: .8em;
+  --range-rail: color-mix(in srgb, var(--ink) 50%, #000);
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: max(24px, 1em);
+  margin: 0;
+  background: transparent;
+  color: inherit;
+}
+.player-sliders input::-webkit-slider-runnable-track {
+  height: var(--range-height);
+  border-radius: var(--range-height);
+  background: var(--range-rail);
+}
+.player-sliders input::-moz-range-track {
+  height: var(--range-height);
+  border-radius: var(--range-height);
+  background: var(--range-rail);
+}
+.player-sliders input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--range-thumb);
+  height: var(--range-thumb);
+  margin-top: calc((var(--range-height) - var(--range-thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+.player-sliders input::-moz-range-thumb {
+  width: var(--range-thumb);
+  height: var(--range-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+#time { white-space: nowrap; font-size: .85em; font-variant-numeric: tabular-nums; }
+@container (max-width: 16em) {
+  .player-sliders { grid-area: 1 / 1 / 2 / -1; }
+  #play { grid-area: 2 / 1; }
+  #next { grid-area: 2 / 2; }
+  #settings-toggle { grid-area: 2 / 4; }
+}
+#playback-error:empty { display: none; }
+#playback-error { text-align: center; }
+
+#player-settings {
+  position: fixed;
+  inset: var(--settings-top, 0px) auto auto var(--settings-left, 0px);
+  width: var(--settings-width, 100%);
+  height: min(38rem, 100dvh - var(--settings-top, 0px));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  background: #000;
+  color: var(--ink);
+  font-size: 1.4em;
+  accent-color: var(--ink);
+}
+#player-settings::backdrop { background: rgb(0 0 0 / 45%); }
+:root:has(#player-settings[open]) { overflow: hidden; }
+.settings-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .4em .65em;
+  color: #000;
+  background: var(--ink);
+}
+.settings-header h2 { margin: 0; font-size: 1em; overflow-wrap: anywhere; }
+.settings-header button { border: 3px solid #000; font-weight: bold; }
+.settings-header button:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: #000;
+  outline-color: #000;
+}
+.settings-content { display: grid; gap: 1em; padding: 1em .65em; }
+.font-setting { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.font-choices { display: flex; flex-wrap: wrap; gap: .3em; }
+.font-choices a { padding-inline: .25em; }
+.font-choices a:is([aria-current], :hover, :focus-visible) {
+  color: #000;
+  background: var(--ink);
+  outline-color: var(--ink);
+}
+.check-setting :focus-visible { outline-color: var(--ink); }
+.check-setting { display: flex; align-items: center; gap: .35em; }
+#media-cache {
+  border-top: 1px solid currentColor;
+  padding-top: .55em;
+  font-size: .82em;
+  overflow-wrap: anywhere;
+}
+.cache-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3em .65em; margin-bottom: .45em; }
+.cache-actions button { padding: .15em 0; text-decoration: underline; }
+.cache-actions button:is(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--ink);
+  color: #000;
+}
+#cache-status:not(:empty) { margin-top: .4em; }
+#cache-files { list-style: none; margin: .6em 0 0; padding: 0; font-size: .9em; }
+#cache-files li { border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); padding: .3em 0; }
+#cache-files small { display: block; opacity: .8; }
+:root[data-hide-background] .photo-backdrop { display: none; }
+:root[data-hide-about] .song-about { display: none; }
+:root[data-hide-about] .index { width: fit-content; max-width: 100%; margin-inline: auto; }
+
+.player-modes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: .9em;
+  line-height: 1;
+}
+.player-modes::before, .player-modes::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 65%, #000);
+}
+.player-modes button { padding: .08em .6em; }
+.player-modes button[aria-pressed="true"] { color: #000; background: var(--ink); }
+:root {
+  /* Средний тон берёт оттенок страницы. При сером --ink шкала остаётся серой. */
+  --flow-tone: var(--ink);
+  --flow-ink: color-mix(in srgb, var(--flow-tone) var(--flow-photo-color), #808080);
+}
+@supports (color: hsl(from red h s l)) {
+  :root { --flow-tone: hsl(from var(--ink) h min(100, s * 2.3) max(31, 50 - s)); }
+}
+.flow-ink { flood-color: var(--flow-ink); }
+#flow {
+  position: fixed;
+  inset: var(--dock-height, 0px) 0 0;
+  container-type: inline-size;
+  z-index: 1;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--flow-ink);
+}
+/* Общая шкала для фото и сглаженных краёв букв. В hard-light чёрный
+   остаётся чёрным, 50% серого даёт цвет подложки, белый остаётся белым. */
+.flow-print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000;
+  filter: blur(.9px);
+  mix-blend-mode: hard-light;
+}
+#flow img:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: url("#flow-tones");
+}
+/* Цветовая маска действует только на фото. Титры сохраняют свою окраску. */
+#flow > img:not([hidden]) { filter: url("#flow-third"); }
+#flow > img + .flow-print {
+  background: transparent;
+  mix-blend-mode: normal;
+  filter: blur(.9px) url("#flow-letters");
+}
+#portal-lyrics {
+  position: absolute;
+  inset: 100% 0 auto;
+  place-self: start;
+  width: 100%;
+  padding-inline: 2%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#portal-lyrics p { margin: 0; }
+#portal-lyrics span { display: block; position: relative; }
+.flow-print #portal-lyrics span:not(.is-shown) { visibility: hidden; }
+.portal:not(.lyrics-ready) #portal-lyrics { opacity: 0; }
+.portal #portal-lyrics {
+  inset: auto auto .08em 100%;
+  display: flex;
+  width: max-content;
+  padding: 0;
+  white-space: pre;
+  color: var(--ink);
+  -webkit-text-stroke: max(2px, .09em) #080808;
+  paint-order: stroke fill;
+  text-shadow: 0 .05em .12em black;
+}
+.portal #portal-lyrics p { display: flex; }
+.portal #portal-lyrics span:not(:last-child)::after,
+.portal #portal-lyrics p:not(:last-child) span:last-child::after { content: " "; }
+.flow-print #portal-lyrics {
+  color: black;
+  text-transform: uppercase;
+  /* У PRINTF есть только Regular. Искусственный Bold утолщал светлую середину. */
+  font: 400 var(--flow-font-size)/1.2 PRINTF, "DejaVu LGC Sans Mono", monospace;
+  font-synthesis: none;
+  -webkit-text-stroke: max(3px, .23em) currentColor;
+  text-shadow: 0 .015em .035em black;
+}
+.flow-print #portal-lyrics p + p { padding-top: 1.8em; }
+/* Один светлый штрих без свечения на тёмной основе. */
+.flow-print #portal-lyrics span::after {
+  content: attr(data-line) / "";
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--accent) var(--flow-text-color), white);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+/* Высота плеера без кассеты определяет верхнюю границу TVFLOW. */
+:root.is-flow { overflow: hidden; }
+.is-flow .player-dock { top: 0; }
+.is-flow .portal { display: none; }
+.is-flow main, .is-flow footer { visibility: hidden; }
+.portal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 960 / 218;
+  min-height: 3.5em;
+  overflow: hidden;
+  isolation: isolate;
+  text-align: center;
+}
+.cassette, .cassette img, .cassette video, .banner, .banner img, .hands, .hands video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cassette, .banner, .hands { z-index: -1; background: var(--ink); }
+.cassette { opacity: .75; }
+.cassette img, .cassette video, .banner img, .hands video {
+  object-fit: fill;
+  mix-blend-mode: multiply;
+}
+.cassette video, .cassette.is-moving img { opacity: 0; }
+.cassette.is-moving video { opacity: 1; }
+.banner, .hands { opacity: 0; overflow: hidden; }
+.banner img, .hands video { filter: grayscale(1); }
+.hands video {
+  /* Прижимаем к правому краю и растягиваем правые 75% кадра на весь портал. */
+  left: auto;
+  width: calc(100% / .75);
+}
+.portal.with-ticker #portal-title { top: 35%; }
+#portal-title {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 96%;
+  padding: .05em .18em;
+  font-family: PRINTF, "DejaVu LGC Sans Mono", monospace;
+  font-size: 7cqw;
+  font-weight: bold;
+  line-height: 1.04;
+  -webkit-text-stroke: max(2px, .09em) #080808;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+/* Наведение и нажатие работают по всей площади кассеты или фото TVFLOW. */
+#portal-action {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: var(--accent);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#portal-action:focus-visible { outline: none; }
+#portal-action:focus-visible .portal-key { outline: 2px solid var(--ink); outline-offset: 3px; }
+.portal-key {
+  display: grid;
+  place-items: center;
+  width: clamp(31.5px, 8.25cqw, 54px);
+  aspect-ratio: 1.45;
+  border-radius: 16% / 23%;
+  background: linear-gradient(160deg, color-mix(in srgb, currentColor 60%, white), currentColor 60%);
+  box-shadow: inset 1px 2px 2px #fffa, inset -2px -3px 4px #0009, 0 2px 4px #000;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+.portal-key::before {
+  content: "";
+  width: 31%;
+  aspect-ratio: .88;
+  margin-left: 6%;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: linear-gradient(135deg, #393939, #000);
+}
+.is-playing .portal-key::before {
+  aspect-ratio: 1;
+  margin-left: 0;
+  clip-path: none;
+  background: linear-gradient(to right, #101010 35%, transparent 35% 65%, #101010 65%);
+}
+#portal-action:is(:focus-visible, :active) .portal-key {
+  opacity: 1;
+  filter: drop-shadow(0 0 .35em currentColor);
+}
+#portal-action:active .portal-key { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) {
+  #portal-action:enabled:hover .portal-key {
+    opacity: 1;
+    filter: brightness(1.4) drop-shadow(0 0 .08em currentColor) drop-shadow(0 0 .35em currentColor);
+  }
+}
+.site-logo {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  background-color: var(--ink);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+.fox {
+  --logo: url("icons/fox.svg?v=bec03de2658b");
+  display: inline-block;
+  width: 1.1em;
+  aspect-ratio: 1;
+  vertical-align: middle;
+  margin-inline-start: .25em;
+}
+main { flex: 1; container-type: inline-size; padding: .5em 0 1em; }
+.artist {
+  margin: 0 0 .6em;
+  text-align: right;
+  font: bold var(--artist-font-size)/1.05 PRINTF, "DejaVu LGC Sans Mono", monospace;
+}
+#index { padding-inline: .7em; }
+#index, .index a { scroll-margin-block-start: calc(var(--dock-height, 0px) + 1em); }
+.entries { margin: 0; padding: 0; list-style: none; }
+.entries li { overflow-wrap: anywhere; }
+.braces-text { color: var(--accent); font-style: italic; text-align: center; }
+.index-album + .index-album { margin-top: 1em; }
+.index-album h2 {
+  margin: 0;
+  font-size: 1em;
+}
+.album-label {
+  display: flex;
+  width: fit-content;
+  align-items: flex-start;
+  gap: .15em;
+  overflow-wrap: anywhere;
+  padding-inline: .25em;
+  color: #000;
+  background: var(--accent);
+}
+.album-count { font-size: .7em; line-height: 1; white-space: nowrap; }
+.index-album .entries { display: grid; row-gap: .26em; padding-inline-start: 1em; }
+.entries > li:not(.braces-text) { position: relative; }
+.index a { text-decoration: none; }
+.index a:hover { text-decoration: underline; }
+.index a[aria-current] { color: inherit; }
+.emoji {
+  display: inline-block;
+  font: 1em/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  color: white;
+  filter: brightness(1.5) url("#emoji-tint");
+}
+/* Название и About начинаются у одного края, значок занимает поле слева. */
+.entries > .has-icon { padding-inline-start: 1.65em; }
+.track-icon {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.35em;
+}
+.track-icon .emoji { font-size: .9em; }
+.track-icon img { height: 1em; width: auto; }
+.mp3-icon {
+  font: bold .56em/1.35 "DejaVu LGC Sans Mono", monospace;
+  padding-inline: .18em;
+  background: var(--ink);
+  color: #000;
+  border-radius: .2em;
+}
+/* На строках без названия высоту определяют только подробности. */
+.entries li:has(> .track-details) { line-height: 0; }
+.entries li:has(> .track-details) > a { line-height: 1.35; }
+.index .track-details { font-weight: normal; line-height: 1.15; }
+.index .track-details, .song-about { font-size: .82em; }
+.index a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -.8em;
+  inset-block-start: .33em;
+  width: .55em;
+  height: .65em;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.song-about {
+  margin: -.25em 0 0; /* Зазор до названия песни. */
+  line-height: 1.15;
+  white-space: pre-line;
+}
+footer {
+  margin-block-start: 1em;
+  font-size: .9em;
+  line-height: 1.15;
+  text-align: center;
+  padding: .2em .55em;
+  overflow-wrap: anywhere;
+}
+footer > p { margin-block: 0; }
+
+@media (orientation: portrait) {
+  .page-layout > :not(footer) { width: 100%; }
+}
