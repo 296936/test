@@ -5,25 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=b7d1d2a6fd38">
-  <script src="coll/catalog.js?v=f829c6229f29" defer></script>
-  <script src="coll/media.js?v=bb6c344c92db" defer></script>
+  <link rel="stylesheet" href="site.css?v=c3a82e059d9d">
+  <script src="coll/catalog.js?v=e288f0325ae0" defer></script>
+  <script src="coll/media.js?v=0fbfea788ed5" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=7f510dffd7a9" defer></script>
+  <script src="media-cache.js?v=dd9e5b3276a4" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=02d01dec85df" defer></script>
+  <script src="player.js?v=fffa6fdab127" defer></script>
   <script src="views.js?v=10f9bf975899" defer></script>
   <script src="site.js?v=84e4558a75bd" defer></script>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <!-- Две бобины и просвет между ними вырезаны из одного кадра кассеты. -->
+    <clipPath id="wheels" clipPathUnits="objectBoundingBox">
+      <ellipse cx=".129" cy=".514" rx=".115" ry=".46"/>
+      <ellipse cx=".87" cy=".514" rx=".115" ry=".46"/>
+      <rect x=".26" y=".19" width=".48" height=".64" rx=".028" ry=".115"/>
+    </clipPath>
     <filter id="emoji-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0" result="gray"/>
       <feFlood style="flood-color:var(--ink)"/>
       <feBlend in2="gray" mode="multiply"/>
       <feComposite in2="SourceAlpha" operator="in"/>
     </filter>
-    <!-- Плавная кривая TVFLOW. Сохраняем чёрный и белый, усиливаем фактуру в светах. -->
+    <!-- Плавная кривая TV. Сохраняем чёрный и белый, усиливаем фактуру в светах. -->
     <filter id="flow-tones" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>
       <feComponentTransfer result="tones">
@@ -68,56 +74,80 @@
   </div>
   <div class="page-layout">
     <header class="player-dock">
-      <div class="player">
-        <audio id="audio" preload="none"></audio>
-        <div class="player-heading">
-          <div id="track-title"><span class="track-title-run"><span class="track-title-text">ALIS TV2</span></span></div>
-          <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true" title="Закрепить плеер">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 3h8v2l-1 1v5l3 3v2H6v-2l3-3V6L8 5zM12 16v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
-          </button>
+      <div class="unit">
+        <div class="hardware" aria-hidden="true">
+          <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+          <i class="grip"></i><i class="grip"></i>
         </div>
-        <div class="player-controls">
-          <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon" aria-hidden="true"></span></button>
-          <button id="next" type="button" aria-label="Следующая песня"><span class="next-icon" aria-hidden="true"></span></button>
-          <div class="player-sliders">
-            <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
-            <span id="time">0:00 / 0:00</span>
-            <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor"><path d="M15.6 3.3c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4C15.4 5.9 16 7.4 16 9s-.6 3.1-1.8 4.3c-.4.4-.4 1 0 1.4.2.2.5.3.7.3.3 0 .5-.1.7-.3C17.1 13.2 18 11.2 18 9s-.9-4.2-2.4-5.7"/><path d="M11.282 5.282a.91.91 0 0 0 0 1.316c.735.735.995 1.458.995 2.402 0 .936-.425 1.917-.995 2.487a.91.91 0 0 0 0 1.316c.145.145.636.262 1.018.156a.7.7 0 0 0 .298-.156C13.773 11.733 14.13 10.16 14.13 9q.001-.255-.011-.51c-.053-.992-.319-2.005-1.522-3.208a.91.91 0 0 0-1.316 0m-7.495.726H.714C.286 6.008 0 6.31 0 6.76v4.512c0 .452.286.752.714.752h3.072l4.071 3.858c.5.3 1.143 0 1.143-.602V2.752c0-.601-.643-.977-1.143-.601z"/></svg>
-            <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
+        <div class="face">
+          <div class="player">
+            <audio id="audio" preload="none"></audio>
+            <div class="player-heading">
+              <strong aria-hidden="true">ALIS</strong>
+              <div id="track-title"><span class="track-title-run"><span class="track-title-text">ALIS TV2</span></span></div>
+              <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true" title="Закрепить плеер">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 3h8v2l-1 1v5l3 3v2H6v-2l3-3V6L8 5zM12 16v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="player-controls">
+              <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon" aria-hidden="true"></span></button>
+              <button id="next" type="button" aria-label="Следующая песня"><span class="next-icon" aria-hidden="true"></span></button>
+              <div class="player-sliders">
+                <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
+                <span id="time">0:00 / 0:00</span>
+                <button id="mute" type="button" aria-label="Без звука" aria-pressed="false">
+                  <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor"><path d="M15.6 3.3c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4C15.4 5.9 16 7.4 16 9s-.6 3.1-1.8 4.3c-.4.4-.4 1 0 1.4.2.2.5.3.7.3.3 0 .5-.1.7-.3C17.1 13.2 18 11.2 18 9s-.9-4.2-2.4-5.7"/><path d="M11.282 5.282a.91.91 0 0 0 0 1.316c.735.735.995 1.458.995 2.402 0 .936-.425 1.917-.995 2.487a.91.91 0 0 0 0 1.316c.145.145.636.262 1.018.156a.7.7 0 0 0 .298-.156C13.773 11.733 14.13 10.16 14.13 9q.001-.255-.011-.51c-.053-.992-.319-2.005-1.522-3.208a.91.91 0 0 0-1.316 0m-7.495.726H.714C.286 6.008 0 6.31 0 6.76v4.512c0 .452.286.752.714.752h3.072l4.071 3.858c.5.3 1.143 0 1.143-.602V2.752c0-.601-.643-.977-1.143-.601z"/></svg>
+                </button>
+                <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
+              </div>
+              <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog" aria-controls="player-settings">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"/></svg>
+              </button>
+            </div>
           </div>
-          <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog" aria-controls="player-settings">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"/></svg>
-          </button>
+          <div class="portal" id="cass">
+            <div class="tape-window">
+              <div class="cassette">
+                <img src="cassette.jpg?v=24901165849d" alt="">
+                <video src="cassette.mp4?v=bd92cd4e3126" preload="none" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+              </div>
+              <div class="hands" aria-hidden="true">
+                <video data-clips="hands-1.mp4?v=8f7cb57d06ba hands-2.mp4?v=1d3e1ad4d707 hands-3.mp4?v=22767e738799 hands-4.mp4?v=2cd43776a355 hands-5.mp4?v=c7ffda251958"
+                       preload="auto" muted loop playsinline disablepictureinpicture></video>
+              </div>
+            </div>
+            <div class="scale" aria-hidden="true"><span>100</span><span>50</span><span>0</span></div>
+            <div id="portal-title" aria-live="polite" aria-atomic="true"></div>
+            <button id="portal-action" class="portal-action" type="button" aria-label="Воспроизвести">
+              <span class="portal-key" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
-        <div id="playback-error" role="status"></div>
+        <div class="brand">
+          <button type="button" id="mode-cass" aria-pressed="true" aria-controls="cass" title="Кассета и начало списка">CASS</button>
+          <i></i><span aria-hidden="true"></span><i></i>STEREO
+        </div>
+        <nav class="bottom" aria-label="Режим просмотра">
+          <button id="mode-tv" type="button" aria-expanded="false" aria-controls="flow" disabled>TV</button>
+          <div id="cass-line">
+            <div id="portal-lyrics"></div>
+            <div class="vu" aria-hidden="true">L<i></i>R<i></i><span id="format-label">ALIS</span></div>
+          </div>
+          <button id="mode-auto" type="button" aria-pressed="false" aria-label="Автопереключение CASS и TV">[a]</button>
+        </nav>
       </div>
-      <nav class="player-modes" aria-label="Режим просмотра">
-        <button id="mode-auto" type="button" aria-pressed="false" aria-label="Автопереключение ROLLS и TVFLOW">[a]</button>
-        <button id="mode-cass" type="button" aria-pressed="true" aria-controls="cass">ROLLS</button>
-        <button id="mode-flow" type="button" aria-pressed="false" aria-controls="flow" disabled>TVFLOW</button>
-      </nav>
-      <div class="portal" id="cass">
-        <div class="cassette">
-          <img src="cassette.jpg?v=24901165849d" alt="">
-          <video src="cassette.mp4?v=bd92cd4e3126" preload="none" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+      <div class="tray">
+        <div class="bezel">
+          <div id="flow" inert>
+            <div class="flow-print"><img alt=""></div>
+            <button type="button" class="portal-action" aria-label="Воспроизвести">
+              <span class="portal-key" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
-        <div class="banner"><img alt=""></div>
-        <div class="hands" aria-hidden="true">
-          <video data-clips="hands-1.mp4?v=8f7cb57d06ba hands-2.mp4?v=1d3e1ad4d707 hands-3.mp4?v=22767e738799 hands-4.mp4?v=2cd43776a355 hands-5.mp4?v=c7ffda251958"
-                 preload="auto" muted loop playsinline disablepictureinpicture></video>
-        </div>
-        <div id="portal-lyrics"></div>
-        <div id="portal-title" aria-live="polite" aria-atomic="true"></div>
-        <button id="portal-action" type="button" aria-label="Воспроизвести">
-          <span class="portal-key" aria-hidden="true"></span>
-        </button>
       </div>
+      <div id="playback-error" role="status"></div>
     </header>
-    <div id="flow" hidden>
-      <div class="flow-print">
-        <img alt="">
-      </div>
-    </div>
     <main>
       <h1 class="artist">Алексей ALIS Лисицев<span class="site-logo fox" aria-hidden="true"></span></h1>
       <div class="index" id="index"></div>

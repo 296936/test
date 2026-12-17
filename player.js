@@ -30,45 +30,35 @@ function trackTitleParts(template, track) {
     });
 }
 
-// Новый круг начинается только после показа всех баннеров, без повтора на стыке.
-function bannerBag(images) {
-  const remaining = [];
-  let last;
-  return () => {
-    if (!remaining.length) remaining.push(...images);
-    const choices = remaining.length > 1 ? remaining.filter(src => src !== last) : remaining;
-    last = choices[Math.floor(Math.random() * choices.length)];
-    remaining.splice(remaining.indexOf(last), 1);
-    return last;
-  };
-}
-
-function setupCassOverlays(audio, soundActive, overlays) {
-  if (!overlays) return () => {};
+function setupHands(audio, soundActive, overlays, cassette) {
+  const {cassNormOpacity = .85, cassOverlayOpacity = .65} = overlays ?? {};
+  cassette.style.opacity = String(cassNormOpacity);
+  const timing = overlays?.hands;
+  if (!timing?.opacity) return () => {};
   const hands = document.querySelector('.portal .hands');
-  const bannerLayer = document.querySelector('.portal .banner');
-  const banner = bannerLayer.querySelector('img');
   const video = hands.querySelector('video');
   const clips = [...new Set(video.dataset.clips.trim().split(/\s+/).filter(Boolean))];
-  const bannerTiming = overlays.banner;
-  const handsTiming = clips.length ? overlays.hands : null;
+  if (!clips.length) return () => {};
 
-  let start, timing, layer, drawBanner, nextBanner;
+  let start;
   let previous;
   let frame;
 
+  // Одно время перехода, но независимые уровни непрозрачности у двух слоёв.
+  function blend(amount) {
+    hands.style.opacity = String(timing.opacity * amount);
+    cassette.style.opacity = String(cassNormOpacity + (cassOverlayOpacity - cassNormOpacity) * amount);
+  }
+
   function hide() {
     cancelAnimationFrame(frame);
-    if (layer) layer.style.opacity = '0';
+    blend(0);
     video.pause();
   }
 
   function reset() {
     hide();
     start = undefined;
-    if (layer === hands || (layer === bannerLayer && !handsTiming)) nextBanner = drawBanner?.();
-    layer = null;
-    banner.removeAttribute('src');
     if (video.hasAttribute('src')) {
       video.removeAttribute('src');
       video.load();
@@ -77,17 +67,16 @@ function setupCassOverlays(audio, soundActive, overlays) {
 
   // Отсчёт идёт по времени звучания MP3.
   function paint() {
-    if (!layer) return;
+    if (start === undefined) return;
     const {duration} = timing;
     const fade = Math.min(overlays.fade, duration / 2);
     const elapsed = audio.currentTime - start;
-    if (!soundActive() || elapsed < 0 || elapsed >= duration ||
-        (layer === hands && (video.paused || video.error))) {
+    if (!soundActive() || elapsed < 0 || elapsed >= duration || video.paused || video.error) {
       hide();
       return;
     }
     const amount = fade > 0 ? Math.min(1, elapsed / fade, (duration - elapsed) / fade) : 1;
-    layer.style.opacity = String(timing.opacity * amount);
+    blend(amount);
     frame = requestAnimationFrame(paint);
   }
 
@@ -98,33 +87,14 @@ function setupCassOverlays(audio, soundActive, overlays) {
       const from = start ?? audio.currentTime;
       const previousDuration = start === undefined ? 0 : timing.duration;
       reset();
-      timing = nextBanner ? bannerTiming : handsTiming;
-      if (!timing) return;
       const {min, max} = timing;
       start = from + Math.max(previousDuration, min + Math.random() * (max - min));
-    }
-    const elapsed = audio.currentTime - start;
-    if (elapsed < -overlays.preload) return;
-    // Файлы уже запрошены фоновым кэшем. Здесь готовим к показу только выбранный кадр или ролик.
-    if (nextBanner) {
-      if (!banner.hasAttribute('src')) banner.src = nextBanner;
-      if (elapsed >= 0 && banner.complete) {
-        nextBanner = null;
-        if (!banner.naturalWidth) {
-          reset();
-          return;
-        }
-        layer = bannerLayer;
-        paint();
-      }
-      return;
-    }
-    if (layer === bannerLayer || !handsTiming) return;
-    if (!video.hasAttribute('src')) {
+      // Сразу готовим выбранный ролик. Воспроизведение ждёт своей отметки в MP3.
       const candidates = clips.length > 1 ? clips.filter(src => src !== previous) : clips;
       previous = candidates[Math.floor(Math.random() * candidates.length)];
       video.src = previous;
     }
+    const elapsed = audio.currentTime - start;
     if (elapsed < 0 || video.error) return;
     if (Number.isFinite(video.duration) && video.duration > 0) {
       const position = elapsed % video.duration;
@@ -138,11 +108,9 @@ function setupCassOverlays(audio, soundActive, overlays) {
     }
   }
 
-  banner.addEventListener('load', sync);
   video.addEventListener('loadedmetadata', sync);
   video.addEventListener('playing', () => {
     if (video.paused || !soundActive()) return;
-    layer = hands;
     cancelAnimationFrame(frame);
     paint();
   });
@@ -151,131 +119,105 @@ function setupCassOverlays(audio, soundActive, overlays) {
   for (const event of ['pause', 'waiting', 'seeking', 'ended', 'emptied', 'error', 'abort']) {
     audio.addEventListener(event, reset);
   }
-  return images => {
-    reset();
-    if (images !== undefined) {
-      drawBanner = bannerTiming && images.length ? bannerBag(images) : null;
-      nextBanner = drawBanner?.();
-    }
-  };
+  return reset;
 }
 
 const portalTitleTiming = {delay: 5000, duration: 450, easing: 'ease-out', fill: 'forwards'};
-const portalTitleEnd = (portalTitleTiming.delay + portalTitleTiming.duration) / 1000;
 
 function setupPortalLyrics(roll, audio, soundActive, fps) {
-  let marks, timer, frame, shown, lastPixel;
+  let marks, timer, shown, cass;
   let cues = [];
-  let positions = [];
 
-  function cancelDraw() {
-    clearTimeout(timer);
-    cancelAnimationFrame(frame);
-  }
-
-  // ROLLS двигает весь текст непрерывно. Только границы куплетов
-  // меняют скорость, отдельные строки в расчёте не участвуют.
-  function drawRolls() {
-    const time = audio.currentTime;
-    const index = positions.findLastIndex(point => point.time <= time);
-    const from = positions[index];
-    const to = positions[index + 1];
-    let offset = from?.offset ?? 0;
-    if (from && to) {
-      const progress = (time - from.time) / (to.time - from.time);
-      offset += (to.offset - from.offset) * progress;
+  function fitCassLine(line) {
+    if (!line) return;
+    // Измеряем строку в полном кегле с учётом растяжения Fairfax по горизонтали.
+    line.style.removeProperty('--cass-fit');
+    const available = line.parentElement.getBoundingClientRect().width;
+    const width = line.getBoundingClientRect().width;
+    if (available > 0 && width > available) {
+      line.style.setProperty('--cass-fit', (available / width) + 'em');
     }
-    const pixel = Math.round(offset);
-    if (pixel !== lastPixel) {
-      roll.style.transform = `translateX(${-pixel}px)`;
-      lastPixel = pixel;
-    }
-    if (to && soundActive()) frame = requestAnimationFrame(drawRolls);
   }
 
   function draw() {
-    cancelDraw();
-    if (positions.length) return drawRolls();
+    clearTimeout(timer);
     if (!cues.length) return;
     const time = audio.currentTime;
-    const index = cues.findLastIndex(cue => cue.time <= time);
+    const stopped = cass && (audio.ended || (time === 0 && audio.paused));
+    const index = stopped ? -1 : cues.findLastIndex(cue => cue.time <= time);
     const current = cues[index];
     if (current !== shown) {
-      // Только TVFLOW открывает строки целиком по их меткам.
-      cues.forEach(({line}, i) => line.classList.toggle('is-shown', i <= index));
-      roll.style.transform = `translateY(${-Math.round(current?.offset ?? 0)}px)`;
+      // CASS заменяет строку целиком, TV сохраняет предыдущие строки над текущей.
+      cues.forEach(({line}, i) => line.classList.toggle('is-shown', cass ? i === index : i <= index));
+      if (cass) fitCassLine(current?.line);
+      else roll.style.transform = `translateY(${-Math.round(current?.offset ?? 0)}px)`;
       shown = current;
     }
     const next = cues[index + 1];
     if (next && soundActive()) {
-      timer = setTimeout(draw, 1000 * Math.min(1 / fps, (next.time - time) / audio.playbackRate));
+      const delay = (next.time - time) / audio.playbackRate;
+      timer = setTimeout(draw, 1000 * (cass ? delay : Math.min(1 / fps, delay)));
     }
   }
 
   function layout() {
-    cancelDraw();
+    clearTimeout(timer);
     cues = [];
-    positions = [];
     shown = null;
-    lastPixel = undefined;
+    cass = roll.parentElement.id === 'cass-line';
+    if (cass) roll.style.transform = '';
     const duration = audio.duration;
     if (!roll.childElementCount || !Number.isFinite(duration) || duration <= 0) {
       roll.style.transform = '';
+      roll.querySelectorAll('.is-shown').forEach(line => line.classList.remove('is-shown'));
       return;
     }
-    const {top, left, width} = roll.getBoundingClientRect();
+    // Время делим между исходными строками. Переносы внутри строки не меняют её длительность.
     const timed = marks?.length === roll.childElementCount && marks.at(-1) < duration;
-    if (roll.parentElement.id === 'cass') {
-      const viewport = roll.parentElement.clientWidth;
-      // Начало куплета проходит через центр кассеты в момент его метки.
-      // На длинном вступлении выпускаем строку справа со скоростью первого куплета.
-      if (timed) {
-        positions = Array.from(roll.children, (verse, i) => ({
-          time: marks[i], offset: viewport / 2 + verse.getBoundingClientRect().left - left,
-        }));
-      }
-      positions.push({time: duration, offset: width + viewport});
-      if (!timed) {
-        positions.unshift({time: Math.min(portalTitleEnd, duration / 2), offset: 0});
-      } else if (marks[0] > 0) {
-        const speed = (positions[1].offset - positions[0].offset) / (positions[1].time - marks[0]);
-        const entry = marks[0] - viewport / (2 * speed);
-        positions.unshift({time: Math.max(0, entry), offset: Math.max(0, -entry * speed)});
-      }
-      return draw();
-    }
-
-    // В TVFLOW делим время куплета поровну между исходными строками.
-    const lineHeight = parseFloat(getComputedStyle(roll).lineHeight);
+    const top = cass ? 0 : roll.getBoundingClientRect().top;
+    const style = getComputedStyle(roll);
+    const lineHeight = parseFloat(style.lineHeight);
+    const intro = cass ? Math.min((portalTitleTiming.delay + portalTitleTiming.duration) / 1000, duration / 2) : 0;
     const groups = timed ? Array.from(roll.children, p => p.children) : [roll.querySelectorAll('span')];
     groups.forEach((lines, index) => {
-      const start = timed ? marks[index] : 0;
+      const start = timed ? marks[index] : intro;
       const end = timed ? marks[index + 1] ?? duration : duration;
       const step = (end - start) / lines.length;
       Array.from(lines).forEach((line, i) => {
-        // Первая строка совпадает с меткой куплета, остальные — со своим шагом.
         const time = start + i * step;
-        const offset = line.getBoundingClientRect().bottom - top + lineHeight * .15;
+        const offset = cass ? 0 : line.getBoundingClientRect().bottom - top + lineHeight * .15;
         cues.push({time, offset, line});
       });
     });
+    const lead = parseFloat(style.getPropertyValue('--cass-lead-lines'));
+    if (cass && Number.isFinite(lead) && lead !== 0) {
+      // Дробная часть опережения учитывает длительность строк на границе куплетов.
+      const times = [...cues.map(cue => cue.time), duration];
+      cues.forEach((cue, i) => {
+        const pos = i - lead;
+        const j = Math.max(0, Math.min(Math.floor(pos), cues.length - 1));
+        cue.time = times[j] + (pos - j) * (times[j + 1] - times[j]);
+      });
+    }
     draw();
   }
-  const observer = new ResizeObserver(layout);
+  const observer = new ResizeObserver(() => {
+    if (!cass) return layout();
+    // Подбор кегля сам меняет высоту строки. Не меняем её внутри уведомления о размере.
+    requestAnimationFrame(() => { if (cass) fitCassLine(shown?.line); });
+  });
   audio.addEventListener('durationchange', layout);
   for (const event of ['playing', 'pause', 'waiting', 'seeking', 'seeked', 'ended', 'emptied']) {
     audio.addEventListener(event, draw);
   }
   function select(song) {
-    cancelDraw();
+    clearTimeout(timer);
     observer.disconnect();
     cues = [];
-    positions = [];
     marks = song?.trackBand;
     roll.replaceChildren();
     roll.style.transform = '';
-    // Ширина кассеты определяет путь строки даже при неизменном размере букв.
-    if (song?.verses?.length) observer.observe(document.getElementById('cass'));
+    observer.observe(roll);
     for (const text of song?.verses ?? []) {
       const verse = document.createElement('p');
       for (const line of text.split('\n')) {
@@ -287,6 +229,7 @@ function setupPortalLyrics(roll, audio, soundActive, fps) {
       }
       roll.append(verse);
     }
+    layout();
   }
   return {select, layout};
 }
@@ -300,14 +243,16 @@ function flowHueMatrix(degrees) {
   return row.repeat(3) + '0 0 0 1 0';
 }
 
-function setupPlayerModes(audio, soundActive, header, onModeChange) {
-  const {flowSpeed = 4, autoTV = {rolls: 15, tvflow: 60}, useThirdColor, flowHues} = header;
+function setupPlayerModes(audio, soundActive, header) {
+  const {flowSpeed = 4, autoTV = {}, useThirdColor, flowHues} = header;
+  // Уже собранные каталоги сохраняют прежнее имя первого интервала до следующего Update.
+  const audioTime = autoTV.audio ?? autoTV.rolls ?? 15;
+  const flowTime = autoTV.tvflow ?? 60;
   const auto = document.getElementById('mode-auto');
   const cass = document.getElementById('mode-cass');
-  const flow = document.getElementById('mode-flow');
+  const flow = document.getElementById('mode-tv');
   const screen = document.getElementById('flow');
-  const action = document.getElementById('portal-action');
-  const portal = action.parentElement;
+  const display = document.getElementById('cass-line');
   const image = screen.querySelector('img');
   const print = screen.querySelector('.flow-print');
   if (useThirdColor) {
@@ -319,22 +264,22 @@ function setupPlayerModes(audio, soundActive, header, onModeChange) {
   const lyrics = setupPortalLyrics(roll, audio, soundActive, flowSpeed);
   let song, photo;
   let cycleStart = 0;
-  const cycle = autoTV.rolls + autoTV.tvflow;
-  auto.title = `Автопереключение — ROLLS ${autoTV.rolls} с, TVFLOW ${autoTV.tvflow} с`;
+  const cycle = audioTime + flowTime;
+  auto.title = `Автопереключение — CASS ${audioTime} с, TV ${flowTime} с`;
 
   function automatic() {
     return auto.getAttribute('aria-pressed') === 'true';
   }
   // Ручное переключение даёт выбранному режиму полный интервал.
   function restartInterval() {
-    cycleStart = audio.currentTime - (screen.hidden ? 0 : autoTV.rolls);
+    cycleStart = audio.currentTime - (screen.inert ? 0 : audioTime);
   }
   function syncMode() {
     if (!automatic() || !photo || flow.disabled || !soundActive()) return;
     // Время MP3 останавливается на паузе и при буферизации.
     const elapsed = Math.max(0, audio.currentTime - cycleStart);
-    const useFlow = elapsed % cycle >= autoTV.rolls;
-    if (useFlow === screen.hidden) switchMode(useFlow);
+    const useFlow = elapsed % cycle >= audioTime;
+    if (useFlow === screen.inert) switchMode(useFlow);
   }
 
   function setPhotoTint() {
@@ -356,13 +301,13 @@ function setupPlayerModes(audio, soundActive, header, onModeChange) {
   function switchMode(useFlow) {
     document.documentElement.classList.toggle('is-flow', useFlow);
     cass.setAttribute('aria-pressed', !useFlow);
-    flow.setAttribute('aria-pressed', useFlow);
-    screen.hidden = !useFlow;
-    // У режимов общие титры и кнопка. Шрифт и переносы зависят от режима.
-    (useFlow ? print : portal).append(roll);
+    flow.setAttribute('aria-expanded', useFlow);
+    screen.inert = !useFlow;
+    // После Stop открытый экран можно свернуть до нового запуска записи.
+    if (!useFlow && !photo) flow.disabled = true;
+    // У кассеты и TV общий текст. Раскрытие экрана не прерывает вращение и показ рук.
+    (useFlow ? print : display).append(roll);
     lyrics.layout();
-    (useFlow ? screen : portal).append(action);
-    onModeChange(useFlow);
     if (useFlow) showFlow();
   }
   auto.addEventListener('click', () => {
@@ -370,19 +315,19 @@ function setupPlayerModes(audio, soundActive, header, onModeChange) {
     restartInterval();
   });
   cass.addEventListener('click', () => {
-    if (screen.hidden) document.getElementById('index').scrollIntoView();
+    if (screen.inert) document.getElementById('index').scrollIntoView();
     else switchMode(false);
     restartInterval();
   });
   flow.addEventListener('click', () => {
-    if (screen.hidden && photo) switchMode(true);
+    if (!screen.inert || photo) switchMode(screen.inert);
     restartInterval();
   });
   image.addEventListener('error', () => {
     if (!photo || image.getAttribute('src') !== photo) return;
     flow.disabled = true;
-    flow.title = 'Не удалось загрузить фото TVFLOW';
-    if (!screen.hidden) switchMode(false);
+    flow.title = 'Не удалось загрузить фото TV';
+    if (!screen.inert) switchMode(false);
   });
 
   // Одно вертикальное фото на весь запуск, включая паузы и повороты экрана.
@@ -391,7 +336,7 @@ function setupPlayerModes(audio, soundActive, header, onModeChange) {
     photo = song.flow[Math.floor(Math.random() * song.flow.length)];
     if (useThirdColor) setPhotoTint();
     flow.disabled = false;
-    if (!screen.hidden) showFlow();
+    if (!screen.inert) showFlow();
   });
   for (const event of ['playing', 'timeupdate', 'seeked']) audio.addEventListener(event, syncMode);
 
@@ -400,9 +345,9 @@ function setupPlayerModes(audio, soundActive, header, onModeChange) {
     if (song !== selected) image.hidden = true;
     song = selected;
     photo = null;
-    flow.disabled = true;
-    flow.title = song?.flow?.length ? 'Фото и титры под плеером' : 'У записи нет вертикального фото TVFLOW';
-    if (!screen.hidden && (automatic() || !song?.flow?.length)) switchMode(false);
+    if (!screen.inert && (automatic() || !song?.flow?.length)) switchMode(false);
+    flow.disabled = screen.inert;
+    flow.title = song?.flow?.length ? 'Раскрыть или свернуть TV' : 'У записи нет вертикального фото TV';
     lyrics.select(song);
   };
 }
@@ -419,7 +364,7 @@ function setupPortal(audio, header) {
 
   // Подбираем наибольший кегль, при котором вся строка помещается в портал.
   function fitCaption() {
-    const height = portal.clientHeight * (portal.classList.contains('with-ticker') ? .68 : 1);
+    const height = portal.clientHeight;
     if (!height || !portal.clientWidth) return;
     let low = 1;
     let high = Math.floor(height * .76);
@@ -447,17 +392,10 @@ function setupPortal(audio, header) {
     return !audio.paused && !audio.ended && !audio.seeking && !audio.error
       && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
   }
-  let inFlow = false;
-  const resetOverlays = setupCassOverlays(audio, () => !inFlow && soundActive(), overlays);
-  const selectSong = setupPlayerModes(audio, soundActive, header, active => {
-    inFlow = active;
-    if (active) {
-      showStill();
-      resetOverlays();
-    } else startReels();
-  });
+  const resetHands = setupHands(audio, soundActive, overlays, cassette);
+  const selectSong = setupPlayerModes(audio, soundActive, header);
   function startReels() {
-    if (inFlow || !soundActive() || !reels.paused) return;
+    if (!soundActive() || !reels.paused) return;
     reels.play().catch(() => { /* При недоступном видео остаётся фотография. */ });
   }
   audio.addEventListener('playing', () => {
@@ -465,7 +403,6 @@ function setupPortal(audio, header) {
     // У каждой записи один показ. Пауза и буферизация не запускают отсчёт заново.
     if (!captionFade) {
       captionFade = caption.animate([{ opacity: 1 }, { opacity: 0 }], portalTitleTiming);
-      portal.classList.add('lyrics-ready');
     }
     startReels();
   });
@@ -485,10 +422,8 @@ function setupPortal(audio, header) {
 
   return track => {
     showStill();
-    resetOverlays(track.song?.cass || []);
+    resetHands();
     selectSong(track.song);
-    portal.classList.toggle('with-ticker', !!track.song?.trackBand?.length);
-    portal.classList.remove('lyrics-ready');
     captionFade?.cancel();
     captionFade = null;
     caption.textContent = track.song?.songTitle || track.title || track.name;
@@ -498,14 +433,19 @@ function setupPortal(audio, header) {
 }
 
 function createPlayer(tracks, queue, header, output, onNewTrack) {
+  // Единственный выбор при инициализации страницы, отдельный от палитры и очереди песен.
+  const skins = ['coal', 'paper', 'neon'];
+  const dock = document.querySelector('.player-dock');
+  dock.classList.add(skins[Math.floor(Math.random() * skins.length)]);
   const {playerTitleTemplate} = header;
   const audio = document.getElementById('audio');
   const showTrack = setupPortal(audio, header);
-  const portalAction = document.getElementById('portal-action');
+  const actions = dock.querySelectorAll('.portal-action');
   const play = document.getElementById('play');
   const next = document.getElementById('next');
   const seek = document.getElementById('seek');
   const volume = document.getElementById('volume');
+  const mute = document.getElementById('mute');
   const clock = document.getElementById('time');
   const title = document.getElementById('track-title');
   const titleRun = title.querySelector('.track-title-run');
@@ -548,6 +488,8 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   }
 
   function showTitle(track) {
+    const bitrate = track.mp3Info?.bitrate;
+    document.getElementById('format-label').textContent = bitrate ? bitrate + ' KBPS' : 'MP3';
     titleText.textContent = trackTitleParts(playerTitleTemplate, track)
       .map(part => part.text).join('');
     tintEmojis(titleText);
@@ -591,15 +533,20 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
     seek.max = duration || 1;
     seek.value = audio.currentTime;
+    seek.style.setProperty('--pos', 100 * seek.value / seek.max + '%');
+    volume.style.setProperty('--pos', 100 * volume.value + '%');
     seek.disabled = !duration;
     clock.textContent = `${format(audio.currentTime)} / ${format(duration)}`;
     play.disabled = current === null && queue.length === 0;
     next.disabled = randomSongs ? !queue.some(id => id !== current) : !nextId();
     play.classList.toggle('is-playing', !audio.paused);
     play.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Остановить');
-    portalAction.disabled = play.disabled;
-    portalAction.classList.toggle('is-playing', !audio.paused);
-    portalAction.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Пауза');
+    dock.classList.toggle('running', !audio.paused);
+    for (const action of actions) {
+      action.disabled = play.disabled;
+      action.classList.toggle('is-playing', !audio.paused);
+      action.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Пауза');
+    }
   }
   function resume() {
     const requested = current;
@@ -637,7 +584,7 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     if (current === null) advance();
     else resume();
   }
-  portalAction.addEventListener('click', () => {
+  for (const action of actions) action.addEventListener('click', () => {
     if (audio.paused) startPlayback();
     else audio.pause();
   });
@@ -658,8 +605,12 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     audio.currentTime = seek.valueAsNumber;
   });
   volume.addEventListener('input', () => {
+    audio.muted = false;
     audio.volume = volume.valueAsNumber;
+    volume.style.setProperty('--pos', 100 * volume.value + '%');
   });
+  mute.addEventListener('click', () => { audio.muted = !audio.muted; });
+  audio.addEventListener('volumechange', () => mute.setAttribute('aria-pressed', audio.muted));
   for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'emptied', 'ended']) {
     audio.addEventListener(event, project);
   }
@@ -699,6 +650,7 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
   const root = document.documentElement;
   const dialog = document.getElementById('player-settings');
   const dock = document.querySelector('.player-dock');
+  const unit = dock.querySelector('.unit');
   const controls = dock.querySelector('.player');
   const pin = document.getElementById('player-pin');
   const auto = document.getElementById('mode-auto');
@@ -713,7 +665,7 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
   let colors;
   function alignSettings() {
     if (!dialog.open) return;
-    const {left, bottom, width} = dock.getBoundingClientRect();
+    const {left, bottom, width} = unit.getBoundingClientRect();
     dialog.style.setProperty('--settings-left', `${left}px`);
     dialog.style.setProperty('--settings-top', `${bottom}px`);
     dialog.style.setProperty('--settings-width', `${width}px`);
@@ -723,7 +675,8 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     alignSettings();
   });
   const playerResize = new ResizeObserver(() => {
-    dock.style.setProperty('--controls-height', controls.getBoundingClientRect().height + 'px');
+    const controlsHeight = controls.getBoundingClientRect().bottom - unit.getBoundingClientRect().top;
+    dock.style.setProperty('--controls-height', controlsHeight + 'px');
     root.style.setProperty('--dock-height', dock.getBoundingClientRect().height + 'px');
     alignSettings();
   });
