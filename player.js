@@ -122,11 +122,15 @@ function setupHands(audio, soundActive, overlays, cassette) {
   return reset;
 }
 
-const portalTitleTiming = {delay: 5000, duration: 450, easing: 'ease-out', fill: 'forwards'};
-
 function setupPortalLyrics(roll, audio, soundActive, fps) {
-  let marks, timer, shown, cass;
+  const smoothScroll = document.getElementById('settings-smooth-scroll');
+  let marks, timer, frame, shown, cass;
   let cues = [];
+
+  function cancelDraw() {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  }
 
   function fitCassLine(line) {
     if (!line) return;
@@ -140,20 +144,31 @@ function setupPortalLyrics(roll, audio, soundActive, fps) {
   }
 
   function draw() {
-    clearTimeout(timer);
+    cancelDraw();
     if (!cues.length) return;
     const time = audio.currentTime;
+    const smooth = !cass && smoothScroll.checked;
     const stopped = cass && (audio.ended || (time === 0 && audio.paused));
     const index = stopped ? -1 : cues.findLastIndex(cue => cue.time <= time);
     const current = cues[index];
+    const next = cues[index + 1];
     if (current !== shown) {
-      // CASS заменяет строку целиком, TV сохраняет предыдущие строки над текущей.
-      cues.forEach(({line}, i) => line.classList.toggle('is-shown', cass ? i === index : i <= index));
+      // В плавном режиме следующая строка входит в окно снизу до своей метки.
+      const last = smooth && current ? index + 1 : index;
+      cues.forEach(({line}, i) => line.classList.toggle('is-shown', cass ? i === index : i <= last));
       if (cass) fitCassLine(current?.line);
       else roll.style.transform = `translateY(${-Math.round(current?.offset ?? 0)}px)`;
       shown = current;
     }
-    const next = cues[index + 1];
+    if (smooth && current && next) {
+      // Оба режима используют одни метки TrackBand и высоты с учётом переносов.
+      // Позиция зависит от MP3, поэтому пауза и перемотка не накапливают ошибку.
+      const fraction = (time - current.time) / (next.time - current.time);
+      const offset = current.offset + (next.offset - current.offset) * fraction;
+      roll.style.transform = `translateY(${-offset}px)`;
+      if (soundActive()) frame = requestAnimationFrame(draw);
+      return;
+    }
     if (next && soundActive()) {
       const delay = (next.time - time) / audio.playbackRate;
       timer = setTimeout(draw, 1000 * (cass ? delay : Math.min(1 / fps, delay)));
@@ -161,7 +176,7 @@ function setupPortalLyrics(roll, audio, soundActive, fps) {
   }
 
   function layout() {
-    clearTimeout(timer);
+    cancelDraw();
     cues = [];
     shown = null;
     cass = roll.parentElement.id === 'cass-line';
@@ -177,10 +192,9 @@ function setupPortalLyrics(roll, audio, soundActive, fps) {
     const top = cass ? 0 : roll.getBoundingClientRect().top;
     const style = getComputedStyle(roll);
     const lineHeight = parseFloat(style.lineHeight);
-    const intro = cass ? Math.min((portalTitleTiming.delay + portalTitleTiming.duration) / 1000, duration / 2) : 0;
     const groups = timed ? Array.from(roll.children, p => p.children) : [roll.querySelectorAll('span')];
     groups.forEach((lines, index) => {
-      const start = timed ? marks[index] : intro;
+      const start = timed ? marks[index] : 0;
       const end = timed ? marks[index + 1] ?? duration : duration;
       const step = (end - start) / lines.length;
       Array.from(lines).forEach((line, i) => {
@@ -206,12 +220,13 @@ function setupPortalLyrics(roll, audio, soundActive, fps) {
     // Подбор кегля сам меняет высоту строки. Не меняем её внутри уведомления о размере.
     requestAnimationFrame(() => { if (cass) fitCassLine(shown?.line); });
   });
+  smoothScroll.addEventListener('change', layout);
   audio.addEventListener('durationchange', layout);
   for (const event of ['playing', 'pause', 'waiting', 'seeking', 'seeked', 'ended', 'emptied']) {
     audio.addEventListener(event, draw);
   }
   function select(song) {
-    clearTimeout(timer);
+    cancelDraw();
     observer.disconnect();
     cues = [];
     marks = song?.trackBand;
@@ -243,13 +258,12 @@ function flowHueMatrix(degrees) {
   return row.repeat(3) + '0 0 0 1 0';
 }
 
-function setupPlayerModes(audio, soundActive, header) {
+function setupPlayerModes(audio, soundActive, header, onScreenChange) {
   const {flowSpeed = 4, autoTV = {}, useThirdColor, flowHues} = header;
   // Уже собранные каталоги сохраняют прежнее имя первого интервала до следующего Update.
   const audioTime = autoTV.audio ?? autoTV.rolls ?? 15;
   const flowTime = autoTV.tvflow ?? 60;
-  const auto = document.getElementById('mode-auto');
-  const cass = document.getElementById('mode-cass');
+  const auto = document.getElementById('settings-auto-tv');
   const flow = document.getElementById('mode-tv');
   const screen = document.getElementById('flow');
   const display = document.getElementById('cass-line');
@@ -265,17 +279,13 @@ function setupPlayerModes(audio, soundActive, header) {
   let song, photo;
   let cycleStart = 0;
   const cycle = audioTime + flowTime;
-  auto.title = `Автопереключение — CASS ${audioTime} с, TV ${flowTime} с`;
-
-  function automatic() {
-    return auto.getAttribute('aria-pressed') === 'true';
-  }
+  auto.title = `Экран свёрнут ${audioTime} с, раскрыт ${flowTime} с`;
   // Ручное переключение даёт выбранному режиму полный интервал.
   function restartInterval() {
     cycleStart = audio.currentTime - (screen.inert ? 0 : audioTime);
   }
   function syncMode() {
-    if (!automatic() || !photo || flow.disabled || !soundActive()) return;
+    if (!auto.checked || !photo || flow.disabled || !soundActive()) return;
     // Время MP3 останавливается на паузе и при буферизации.
     const elapsed = Math.max(0, audio.currentTime - cycleStart);
     const useFlow = elapsed % cycle >= audioTime;
@@ -285,58 +295,54 @@ function setupPlayerModes(audio, soundActive, header) {
   function setPhotoTint() {
     // В каталоге ключи без добавленной при публикации версии ?v=.
     const hue = flowHues?.[photo.split('?')[0]];
-    if (!Number.isFinite(hue)) {
-      // Нейтральное фото и старые каталоги используют обычную тонировку.
-      if (image.parentElement !== print) print.prepend(image);
-      return;
-    }
+    // Нейтральное фото и старые каталоги используют обычную тонировку.
+    screen.classList.toggle('has-third-color', Number.isFinite(hue));
+    if (!Number.isFinite(hue)) return;
     document.getElementById('flow-hue-left').setAttribute('values', flowHueMatrix(hue - 30));
     document.getElementById('flow-hue-right').setAttribute('values', flowHueMatrix(hue + 30));
-    if (image.parentElement !== screen) screen.prepend(image);
   }
   function showFlow() {
     if (image.getAttribute('src') !== photo) image.src = photo;
     image.hidden = false;
   }
+  let indexScrollY = 0;
   function switchMode(useFlow) {
+    // В TV индекс исключён из вёрстки. Запоминаем позицию и для автоматического переключения.
+    if (useFlow) indexScrollY = window.scrollY;
     document.documentElement.classList.toggle('is-flow', useFlow);
-    cass.setAttribute('aria-pressed', !useFlow);
+    if (!useFlow) window.scrollTo({top: indexScrollY, behavior: 'instant'});
     flow.setAttribute('aria-expanded', useFlow);
     screen.inert = !useFlow;
     // После Stop открытый экран можно свернуть до нового запуска записи.
     if (!useFlow && !photo) flow.disabled = true;
-    // У кассеты и TV общий текст. Раскрытие экрана не прерывает вращение и показ рук.
+    onScreenChange(useFlow);
     (useFlow ? print : display).append(roll);
     lyrics.layout();
     if (useFlow) showFlow();
   }
-  auto.addEventListener('click', () => {
-    auto.setAttribute('aria-pressed', !automatic());
-    restartInterval();
-  });
-  cass.addEventListener('click', () => {
-    if (screen.inert) document.getElementById('index').scrollIntoView();
-    else switchMode(false);
-    restartInterval();
-  });
+  auto.addEventListener('change', restartInterval);
   flow.addEventListener('click', () => {
     if (!screen.inert || photo) switchMode(screen.inert);
     restartInterval();
   });
   image.addEventListener('error', () => {
     if (!photo || image.getAttribute('src') !== photo) return;
+    image.removeAttribute('src');
     flow.disabled = true;
-    flow.title = 'Не удалось загрузить фото TV';
+    flow.title = 'Не удалось загрузить фото';
     if (!screen.inert) switchMode(false);
   });
 
-  // Одно вертикальное фото на весь запуск, включая паузы и повороты экрана.
+  // Раскрываем экран один раз при старте записи. Продолжение после паузы
+  // и перемотка не отменяют ручное сворачивание.
   audio.addEventListener('playing', () => {
     if (photo || !song?.flow?.length || !soundActive()) return;
     photo = song.flow[Math.floor(Math.random() * song.flow.length)];
     if (useThirdColor) setPhotoTint();
     flow.disabled = false;
-    if (!screen.inert) showFlow();
+    if (screen.inert) switchMode(true);
+    else showFlow();
+    restartInterval();
   });
   for (const event of ['playing', 'timeupdate', 'seeked']) audio.addEventListener(event, syncMode);
 
@@ -345,42 +351,19 @@ function setupPlayerModes(audio, soundActive, header) {
     if (song !== selected) image.hidden = true;
     song = selected;
     photo = null;
-    if (!screen.inert && (automatic() || !song?.flow?.length)) switchMode(false);
+    if (!screen.inert && !song?.flow?.length) switchMode(false);
     flow.disabled = screen.inert;
-    flow.title = song?.flow?.length ? 'Раскрыть или свернуть TV' : 'У записи нет вертикального фото TV';
+    flow.title = song?.flow?.length ? 'Раскрыть или свернуть экран' : 'У записи нет вертикального фото';
     lyrics.select(song);
   };
 }
 
 function setupPortal(audio, header) {
   const {cassetteSpeed = 0.5, overlays} = header;
-  const portal = document.querySelector('.portal');
-  const caption = document.getElementById('portal-title');
   const cassette = document.querySelector('.portal .cassette');
   const reels = cassette.querySelector('video');
   reels.defaultPlaybackRate = cassetteSpeed;
   reels.playbackRate = cassetteSpeed;
-  let captionFade;
-
-  // Подбираем наибольший кегль, при котором вся строка помещается в портал.
-  function fitCaption() {
-    const height = portal.clientHeight;
-    if (!height || !portal.clientWidth) return;
-    let low = 1;
-    let high = Math.floor(height * .76);
-    while (low < high) {
-      const size = Math.ceil((low + high) / 2);
-      caption.style.fontSize = size + 'px';
-      if (caption.scrollWidth <= caption.clientWidth && caption.offsetHeight <= height * .92) {
-        low = size;
-      } else {
-        high = size - 1;
-      }
-    }
-    caption.style.fontSize = low + 'px';
-  }
-  new ResizeObserver(fitCaption).observe(portal);
-  document.fonts.ready.then(fitCaption);
 
   function showStill() {
     cassette.classList.remove('is-moving');
@@ -392,27 +375,28 @@ function setupPortal(audio, header) {
     return !audio.paused && !audio.ended && !audio.seeking && !audio.error
       && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
   }
-  const resetHands = setupHands(audio, soundActive, overlays, cassette);
-  const selectSong = setupPlayerModes(audio, soundActive, header);
+  let screenOpen = false;
+  const cassetteActive = () => !screenOpen && soundActive();
   function startReels() {
-    if (!soundActive() || !reels.paused) return;
+    if (!cassetteActive() || !reels.paused) return;
     reels.play().catch(() => { /* При недоступном видео остаётся фотография. */ });
   }
-  audio.addEventListener('playing', () => {
-    if (!soundActive()) return;
-    // У каждой записи один показ. Пауза и буферизация не запускают отсчёт заново.
-    if (!captionFade) {
-      captionFade = caption.animate([{ opacity: 1 }, { opacity: 0 }], portalTitleTiming);
-    }
-    startReels();
+  const selectSong = setupPlayerModes(audio, soundActive, header, open => {
+    screenOpen = open;
+    if (open) {
+      showStill();
+      resetHands();
+    } else startReels();
   });
+  const resetHands = setupHands(audio, cassetteActive, overlays, cassette);
+  audio.addEventListener('playing', startReels);
   // При перемотке внутри буфера браузер может не прислать повторное playing.
   audio.addEventListener('seeked', startReels);
   for (const event of ['pause', 'waiting', 'seeking', 'ended', 'emptied', 'error', 'abort']) {
     audio.addEventListener(event, showStill);
   }
   reels.addEventListener('playing', () => {
-    if (!reels.paused && soundActive()) {
+    if (!reels.paused && cassetteActive()) {
       cassette.classList.add('is-moving');
     }
   });
@@ -424,19 +408,11 @@ function setupPortal(audio, header) {
     showStill();
     resetHands();
     selectSong(track.song);
-    captionFade?.cancel();
-    captionFade = null;
-    caption.textContent = track.song?.songTitle || track.title || track.name;
-    tintEmojis(caption);
-    fitCaption();
   };
 }
 
 function createPlayer(tracks, queue, header, output, onNewTrack) {
-  // Единственный выбор при инициализации страницы, отдельный от палитры и очереди песен.
-  const skins = ['coal', 'paper', 'neon'];
   const dock = document.querySelector('.player-dock');
-  dock.classList.add(skins[Math.floor(Math.random() * skins.length)]);
   const {playerTitleTemplate} = header;
   const audio = document.getElementById('audio');
   const showTrack = setupPortal(audio, header);
@@ -448,60 +424,20 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   const mute = document.getElementById('mute');
   const clock = document.getElementById('time');
   const title = document.getElementById('track-title');
-  const titleRun = title.querySelector('.track-title-run');
-  const titleText = title.querySelector('.track-title-text');
   const error = document.getElementById('playback-error');
   let current = null;
   let reservedNext;
   let startedTrack = null;
   let randomSongs = false;
   const played = new Set();
-  let titleScroll;
-  let titleCycleWidth;
-
-  function updateTitleScroll() {
-    const scrolling = !audio.paused && !audio.ended && !!titleText.textContent;
-    title.classList.toggle('is-scrolling', scrolling);
-    if (!scrolling) {
-      titleScroll?.cancel();
-      titleScroll = null;
-      while (titleRun.childElementCount > 1) titleRun.lastElementChild.remove();
-      return;
-    }
-    const distance = titleText.getBoundingClientRect().width;
-    if (!distance) return;
-    // Keep a full viewport of repeats behind the outgoing title, even for short tracks.
-    const count = 1 + Math.ceil(title.getBoundingClientRect().width / distance);
-    while (titleRun.childElementCount > count) titleRun.lastElementChild.remove();
-    while (titleRun.childElementCount < count) {
-      const copy = titleText.cloneNode(true);
-      copy.setAttribute('aria-hidden', 'true');
-      titleRun.append(copy);
-    }
-    if (titleScroll && distance === titleCycleWidth) return;
-    titleScroll?.cancel();
-    titleCycleWidth = distance;
-    titleScroll = titleRun.animate(
-      [{transform: 'translateX(0)'}, {transform: `translateX(-${distance}px)`}],
-      {duration: distance / 12.5 * 1000, iterations: Infinity},
-    );
-  }
 
   function showTitle(track) {
-    const bitrate = track.mp3Info?.bitrate;
-    document.getElementById('format-label').textContent = bitrate ? bitrate + ' KBPS' : 'MP3';
-    titleText.textContent = trackTitleParts(playerTitleTemplate, track)
+    title.textContent = trackTitleParts(playerTitleTemplate, track)
       .map(part => part.text).join('');
-    tintEmojis(titleText);
-    titleRun.replaceChildren(titleText);
-    title.title = titleText.textContent;
-    updateTitleScroll();
+    title.title = title.textContent;
+    tintEmojis(title);
   }
-
-  title.title = titleText.textContent;
-  const titleResize = new ResizeObserver(updateTitleScroll);
-  titleResize.observe(title);
-  titleResize.observe(titleText);
+  title.title = title.textContent;
 
   const format = seconds => {
     const whole = Math.floor(seconds || 0);
@@ -541,7 +477,6 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     next.disabled = randomSongs ? !queue.some(id => id !== current) : !nextId();
     play.classList.toggle('is-playing', !audio.paused);
     play.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Остановить');
-    dock.classList.toggle('running', !audio.paused);
     for (const action of actions) {
       action.disabled = play.disabled;
       action.classList.toggle('is-playing', !audio.paused);
@@ -619,12 +554,8 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
       startedTrack = current;
       onNewTrack();
     }
-    updateTitleScroll();
   });
   audio.addEventListener('playing', preparePlayback);
-  audio.addEventListener('pause', updateTitleScroll);
-  audio.addEventListener('emptied', updateTitleScroll);
-  audio.addEventListener('ended', updateTitleScroll);
   audio.addEventListener('ended', advance);
   audio.addEventListener('error', () => {
     window.tv2Cache?.stopBackground();
@@ -651,9 +582,17 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
   const dialog = document.getElementById('player-settings');
   const dock = document.querySelector('.player-dock');
   const unit = dock.querySelector('.unit');
+  const useSkins = document.getElementById('settings-use-skins');
+  const smoothScroll = document.getElementById('settings-smooth-scroll');
+  const screen = document.getElementById('flow');
+  const invertPhoto = document.getElementById('flow-invert');
+  const originalPhoto = document.getElementById('flow-color');
+  // Возврат к скинам в той же вкладке сохраняет выбранный при загрузке корпус.
+  const skins = ['coal', 'paper', 'neon'];
+  const skin = skins[Math.floor(Math.random() * skins.length)];
   const controls = dock.querySelector('.player');
   const pin = document.getElementById('player-pin');
-  const auto = document.getElementById('mode-auto');
+  const auto = document.getElementById('settings-auto-tv');
   const font = document.getElementById('settings-font-scale');
   const fontLinks = [...font.querySelectorAll('[data-scale]')];
   const about = document.getElementById('settings-show-about');
@@ -691,12 +630,16 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
       fontScale = scales.reduce((closest, scale) =>
         Math.abs(scale - saved.fontScale) < Math.abs(closest - saved.fontScale) ? scale : closest, fontScale);
     }
+    if (typeof saved?.useSkins === 'boolean') useSkins.checked = saved.useSkins;
     if (typeof saved?.showAbout === 'boolean') about.checked = saved.showAbout;
     if (typeof saved?.showBackground === 'boolean') background.checked = saved.showBackground;
     if (typeof saved?.randomColor === 'boolean') randomColor.checked = saved.randomColor;
     if (typeof saved?.randomSong === 'boolean') randomSong.checked = saved.randomSong;
     if (typeof saved?.playerPinned === 'boolean') pin.setAttribute('aria-pressed', saved.playerPinned);
-    if (typeof saved?.autoTV === 'boolean') auto.setAttribute('aria-pressed', saved.autoTV);
+    if (typeof saved?.autoTV === 'boolean') auto.checked = saved.autoTV;
+    if (typeof saved?.smoothScroll === 'boolean') smoothScroll.checked = saved.smoothScroll;
+    if (saved?.invertPhoto === true) invertPhoto.setAttribute('aria-pressed', 'true');
+    if (saved?.originalPhoto === true) originalPhoto.setAttribute('aria-pressed', 'true');
   } catch (_) { /* The controls also work without storage. */ }
 
   function applyColors() {
@@ -717,6 +660,14 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     }
     const playerPinned = pin.getAttribute('aria-pressed') === 'true';
     dock.classList.toggle('is-unpinned', !playerPinned);
+    dock.classList.toggle(skin, useSkins.checked);
+    dock.classList.toggle('plain', !useSkins.checked);
+    const inverted = invertPhoto.getAttribute('aria-pressed') === 'true';
+    const original = originalPhoto.getAttribute('aria-pressed') === 'true';
+    screen.classList.toggle('is-inverted', inverted);
+    screen.classList.toggle('is-original', original);
+    invertPhoto.title = inverted ? 'Вернуть обычный фон' : 'Инвертировать фон';
+    originalPhoto.title = original ? 'Тонировать фото' : 'Показать исходные цвета фото';
     root.style.setProperty('--font-scale', fontScale / 100);
     root.toggleAttribute('data-hide-about', !about.checked);
     root.toggleAttribute('data-hide-background', !background.checked);
@@ -724,9 +675,10 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     setRandomSongs(randomSong.checked);
     applyColors();
     return {
-      fontScale, showAbout: about.checked, showBackground: background.checked,
+      fontScale, useSkins: useSkins.checked, showAbout: about.checked, showBackground: background.checked,
       randomColor: randomColor.checked, randomSong: randomSong.checked, playerPinned,
-      autoTV: auto.getAttribute('aria-pressed') === 'true',
+      autoTV: auto.checked, smoothScroll: smoothScroll.checked,
+      invertPhoto: inverted, originalPhoto: original,
     };
   }
   function saveSettings() {
@@ -734,11 +686,12 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) { /* Keep current changes. */ }
   }
   applySettings();
-  auto.addEventListener('click', saveSettings);
-  pin.addEventListener('click', () => {
-    pin.setAttribute('aria-pressed', pin.getAttribute('aria-pressed') !== 'true');
-    saveSettings();
-  });
+  for (const button of [pin, invertPhoto, originalPhoto]) {
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true');
+      saveSettings();
+    });
+  }
   font.addEventListener('click', event => {
     const link = event.target.closest('[data-scale]');
     if (!link) return;
@@ -746,7 +699,7 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     fontScale = Number(link.dataset.scale);
     saveSettings();
   });
-  for (const control of [about, background, randomColor, randomSong]) {
+  for (const control of [useSkins, auto, smoothScroll, about, background, randomColor, randomSong]) {
     control.addEventListener('change', saveSettings);
   }
   return () => {
