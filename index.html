@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=cdf21f5891b5">
-  <script src="coll/catalog.js?v=4c48c9178352" defer></script>
-  <script src="coll/media.js?v=328755d421a1" defer></script>
+  <link rel="stylesheet" href="site.css?v=cb311e238bb1">
+  <script src="coll/catalog.js?v=a632b64ce7ad" defer></script>
+  <script src="coll/media.js?v=ed0f4eb6fe98" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=f59939a8627b" defer></script>
+  <script src="media-cache.js?v=a57c6a13aa90" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=623d7decb818" defer></script>
+  <script src="player.js?v=5a4ad147e3fc" defer></script>
   <script src="views.js?v=10f9bf975899" defer></script>
   <script src="site.js?v=66393006fc7d" defer></script>
 </head>
@@ -59,11 +59,6 @@
       </feComponentTransfer>
       <feComposite in2="base" operator="over" />
     </filter>
-    <filter id="flow-letters" color-interpolation-filters="sRGB">
-      <feFlood class="flow-ink" result="ink" />
-      <feBlend in="SourceGraphic" in2="ink" mode="hard-light" />
-      <feComposite in2="SourceAlpha" operator="in" />
-    </filter>
   </svg>
   <div id="photo-backdrop" class="photo-backdrop" aria-hidden="true" hidden>
     <div class="photo-frame">
@@ -92,7 +87,7 @@
               </button>
             </div>
             <div class="player-controls">
-              <button id="mode-tv" type="button" aria-label="Экран с фотографией и текстом песни" aria-expanded="false"
+              <button id="mode-tv" type="button" aria-label="Экран с фотографией" aria-expanded="false"
                 aria-controls="flow" disabled>
                 <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   aria-hidden="true">
@@ -102,11 +97,12 @@
               </button>
               <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon"
                   aria-hidden="true"></span></button>
-              <button id="next" type="button" aria-label="Следующая песня"><span class="next-icon"
-                  aria-hidden="true"></span></button>
-              <div class="player-sliders">
-                <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
-                <span id="time">0:00 / 0:00</span>
+              <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
+              <div class="player-time">
+                <span id="time">0:00</span>
+                <span id="duration">0:00</span>
+              </div>
+              <div class="player-volume">
                 <button id="mute" type="button" aria-label="Без звука" aria-pressed="false">
                   <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor">
                     <path
@@ -138,9 +134,6 @@
                   loop playsinline disablepictureinpicture></video>
               </div>
             </div>
-            <div id="cass-line">
-              <div id="portal-lyrics"></div>
-            </div>
             <button id="portal-action" class="portal-action" type="button" aria-label="Воспроизвести">
               <span class="portal-key" aria-hidden="true"></span>
             </button>
@@ -155,26 +148,8 @@
           </div>
           <div id="flow" inert>
             <div class="flow-photo"><img alt=""></div>
-            <div class="flow-print"></div>
             <button type="button" class="portal-action" aria-label="Воспроизвести">
               <span class="portal-key" aria-hidden="true"></span>
-            </button>
-          </div>
-          <div class="flow-controls" role="group" aria-label="Фон экрана">
-            <button type="button" id="flow-invert" aria-label="Инверсия фона" aria-pressed="false"
-              aria-controls="flow" title="Инверсия фона">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
-            <button type="button" id="flow-color" aria-label="Исходные цвета фото" aria-pressed="false"
-              aria-controls="flow" title="Исходные цвета фото">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <circle cx="12" cy="8" r="5.5" />
-                <circle cx="8" cy="15" r="5.5" />
-                <circle cx="16" cy="15" r="5.5" />
-              </svg>
             </button>
           </div>
         </div>
@@ -230,8 +205,12 @@
         Использовать скины
       </label>
       <label class="check-setting">
-        <input id="settings-smooth-scroll" type="checkbox">
-        Плавная прокрутка
+        <input id="flow-invert" type="checkbox">
+        Инверсия фона экрана
+      </label>
+      <label class="check-setting">
+        <input id="flow-color" type="checkbox">
+        Исходные цвета фото
       </label>
       <label class="check-setting">
         <input id="settings-auto-tv" type="checkbox">
