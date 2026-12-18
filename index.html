@@ -6,15 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=cb311e238bb1">
-  <script src="coll/catalog.js?v=a632b64ce7ad" defer></script>
-  <script src="coll/media.js?v=ed0f4eb6fe98" defer></script>
+  <link rel="stylesheet" href="site.css?v=80c1f7b8be9b">
+  <script src="coll/catalog.js?v=8bda56716306" defer></script>
+  <script src="coll/media.js?v=42a1881bd769" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=a57c6a13aa90" defer></script>
+  <script src="media-cache.js?v=991ca278fe79" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=5a4ad147e3fc" defer></script>
+  <script src="player.js?v=692d0cc4b59c" defer></script>
   <script src="views.js?v=10f9bf975899" defer></script>
-  <script src="site.js?v=66393006fc7d" defer></script>
+  <script src="site.js?v=b32090f61ac7" defer></script>
 </head>
 
 <body>
@@ -36,17 +36,16 @@
     </filter>
     <!-- При UseThirdColor плеер добавляет сюда начало flow-tones и подбирает маску для фото. -->
     <filter id="flow-third" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
-      <feGaussianBlur in="tones" stdDeviation=".9" edgeMode="duplicate" result="gray" />
       <feFlood class="flow-ink" result="ink" />
-      <feBlend in="gray" in2="ink" mode="hard-light" result="base" />
-      <!-- Минимум двух проекций выделяет сектор вокруг доминирующего оттенка JPG. -->
+      <feBlend in="tones" in2="ink" mode="hard-light" result="base" />
+      <!-- Минимум двух проекций выделяет сектор вокруг доминирующего оттенка фото. -->
       <feColorMatrix id="flow-hue-left" in="SourceGraphic" result="leftHue" />
       <feColorMatrix id="flow-hue-right" in="SourceGraphic" result="rightHue" />
       <feBlend in="leftHue" in2="rightHue" mode="darken" />
       <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.4 0 0 0 -.36" />
       <feGaussianBlur stdDeviation=".9" result="hueMask" />
       <!-- На яркости 70% получаем сам акцент, по краям шкалы — чёрный и белый. -->
-      <feComponentTransfer in="gray" result="levels">
+      <feComponentTransfer in="tones" result="levels">
         <feFuncR type="table" tableValues="0 .0714 .1429 .2143 .2857 .3571 .4286 .5 .6667 .8333 1" />
         <feFuncG type="table" tableValues="0 .0714 .1429 .2143 .2857 .3571 .4286 .5 .6667 .8333 1" />
         <feFuncB type="table" tableValues="0 .0714 .1429 .2143 .2857 .3571 .4286 .5 .6667 .8333 1" />
@@ -58,6 +57,17 @@
         <feFuncA type="linear" slope=".85" />
       </feComponentTransfer>
       <feComposite in2="base" operator="over" />
+    </filter>
+    <filter id="flow-letters" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <!-- Тонируем только мягкую кромку. Цвет самих букв задаётся у куплета. -->
+      <feFlood class="flow-ink" result="ink" />
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.65" result="edge" />
+      <feComposite in="ink" in2="edge" operator="in" result="tint" />
+      <feComposite in="SourceGraphic" in2="tint" operator="over" />
+      <feGaussianBlur stdDeviation=".65 .55" />
+    </filter>
+    <filter id="flow-screen" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feGaussianBlur stdDeviation=".9" edgeMode="duplicate" />
     </filter>
   </svg>
   <div id="photo-backdrop" class="photo-backdrop" aria-hidden="true" hidden>
@@ -76,32 +86,35 @@
           <div class="player">
             <audio id="audio" preload="none"></audio>
             <div class="player-heading">
-              <h1 class="artist">ALIS<span class="site-logo fox" aria-hidden="true"></span></h1>
-              <div id="track-title" aria-live="polite">ALIS TV2</div>
+              <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon"
+                  aria-hidden="true"></span></button>
+              <h1 id="track-title" aria-live="polite"><span class="title-run"><span class="title-text">ALIS TV2</span></span></h1>
+              <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog"
+                aria-controls="player-settings">
+                <svg aria-hidden="true" focusable="false" viewBox="1 0 24 24">
+                  <path fill="currentColor"
+                    d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z" />
+                </svg>
+              </button>
               <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true"
                 title="Закрепить плеер">
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                  <path d="M8 3h8v2l-1 1v5l3 3v2H6v-2l3-3V6L8 5zM12 16v5" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+                  <path fill="currentColor" d="M6 2h12v2l-2 1v6l3 3v2h-6v4l-1 2-1-2v-4H5v-2l3-3V5L6 4Z" />
                 </svg>
               </button>
             </div>
             <div class="player-controls">
-              <button id="mode-tv" type="button" aria-label="Экран с фотографией" aria-expanded="false"
+              <button id="mode-tv" type="button" aria-label="Развернуть экран" aria-expanded="false"
                 aria-controls="flow" disabled>
-                <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  aria-hidden="true">
-                  <rect x="1.5" y="1.5" width="21" height="14" rx="2" />
-                  <path d="M8 18.5h8" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3l6 6m6 0 6-6M3 21l6-6m6 0 6 6" />
+                  <path class="expand" d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" />
+                  <path class="collapse" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" />
                 </svg>
               </button>
-              <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon"
-                  aria-hidden="true"></span></button>
               <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
-              <div class="player-time">
-                <span id="time">0:00</span>
-                <span id="duration">0:00</span>
-              </div>
+              <span id="duration">0:00</span>
               <div class="player-volume">
                 <button id="mute" type="button" aria-label="Без звука" aria-pressed="false">
                   <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor">
@@ -113,13 +126,6 @@
                 </button>
                 <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
               </div>
-              <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog"
-                aria-controls="player-settings">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                  <path fill="currentColor"
-                    d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z" />
-                </svg>
-              </button>
             </div>
           </div>
           <div class="portal" id="cass">
@@ -147,7 +153,10 @@
             <i class="grip"></i><i class="grip"></i>
           </div>
           <div id="flow" inert>
-            <div class="flow-photo"><img alt=""></div>
+            <div class="flow-frame">
+              <div class="flow-photo"><img alt=""></div>
+              <div class="flow-print"><div id="tv-lyrics"></div></div>
+            </div>
             <button type="button" class="portal-action" aria-label="Воспроизвести">
               <span class="portal-key" aria-hidden="true"></span>
             </button>

@@ -5,7 +5,7 @@
   const header = catalog.header;
   document.title = header.title;
   document.querySelector('meta[name=robots]').content = header.robots;
-  document.getElementById('track-title').textContent = header.startup;
+  document.querySelector('#track-title .title-text').textContent = header.startup;
   document.querySelector('.settings-header h2').textContent = header.startup;
   const palette = document.createElement('style');
   palette.textContent = ':root { --ink:' + header.text + '; --accent:' + header.accent + '; }';

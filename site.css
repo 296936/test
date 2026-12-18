@@ -17,9 +17,9 @@
 :root {
   --ink: #f4f4f4;
   --accent: #ffd454;
-  /* Имя исполнителя и лиса относительно шрифта страницы. 1rem = 100%. */
-  --artist-font-size: 1.1rem;
-  /* TV. Насыщенность полутонов фото от 0% до 100%. */
+  /* Размер текста песни на экране TV относительно шрифта страницы. */
+  --flow-font-size: 1.7rem;
+  /* TV. Насыщенность полутонов фото и кромки букв от 0% до 100%. */
   --flow-photo-color: 100%;
   color-scheme: dark;
   background: #000;
@@ -102,8 +102,8 @@ button:disabled { opacity: .45; cursor: default; }
   background: #000;
   box-shadow: 0 .25em .5em #000d, 0 .55em 1.4em #000a;
 }
-/* В портрете оставляем узкие поля. При раскрытии экрана возвращаем полную ширину. */
-:root:not(.is-flow) .page-layout > .player-dock {
+/* В альбомном окне панель сохраняет ширину кассеты даже при раскрытом TV. */
+.page-layout > .player-dock:not(.plain) {
   width: min(96%, 580px, max(320px, 71.43dvh));
 }
 .page-layout > .player-dock { min-width: min(96%, 320px); }
@@ -116,16 +116,15 @@ button:disabled { opacity: .45; cursor: default; }
 }
 .is-flow .page-layout { min-height: 0; }
 .is-flow .page-layout > :is(main, footer) { display: none; }
-.is-flow .player-dock {
+.is-flow .page-layout > .player-dock {
   position: fixed;
   inset: 0 0 auto;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  overflow: clip;
 }
 .is-flow #playback-error:not(:empty) { background: #000; }
-/* Высота шапки определяется кнопками, всё оставшееся место получает фото. */
+/* В портрете фото занимает оставшееся под плеером место. */
 .tray { display: none; }
 .is-flow .tray {
   display: block;
@@ -138,9 +137,11 @@ button:disabled { opacity: .45; cursor: default; }
 .unit button { padding: 0; }
 .unit button:enabled:hover { filter: brightness(1.25); }
 .unit button:active { translate: 0 1px; }
-#player-pin svg { width: 70%; height: 70%; }
+#player-pin svg, #settings-toggle svg { width: 90%; height: 90%; }
 #player-pin[aria-pressed="false"] svg { opacity: .6; transform: rotate(35deg); }
 #track-title {
+  font: inherit;
+  margin: 0;
   flex: 1;
   min-width: 0;
   text-transform: uppercase;
@@ -149,6 +150,9 @@ button:disabled { opacity: .45; cursor: default; }
   text-overflow: ellipsis;
   text-align: center;
 }
+#track-title.is-scrolling { text-align: start; text-overflow: clip; }
+.is-scrolling .title-run { display: inline-flex; vertical-align: top; }
+.is-scrolling .title-text { flex: none; padding-inline-end: 1ch; }
 .play-icon {
   width: 1em;
   height: 1.05em;
@@ -160,12 +164,12 @@ button:disabled { opacity: .45; cursor: default; }
   height: .9em;
   clip-path: none;
 }
-#settings-toggle svg { width: 1.35em; height: 1.35em; }
 .player #seek { flex: 1; }
 .player-volume {
   display: flex;
   flex: none;
   align-items: center;
+  gap: clamp(6px, 1.4cqw, 10px);
 }
 .player-volume #volume { width: clamp(40px, 14cqw, 88px); }
 .player-volume #mute {
@@ -176,18 +180,7 @@ button:disabled { opacity: .45; cursor: default; }
 }
 #mute[aria-pressed="true"] { opacity: .45; }
 #mute svg { width: 1.2em; height: 1.2em; }
-.player-time {
-  display: flex;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#duration::before { content: "/"; margin-inline: .14em; }
-@container (width < 460px) {
-  .player-time { flex-direction: column; font-size: 18px; line-height: .96; }
-  #duration { opacity: .8; }
-  #duration::before { content: none; }
-}
+#duration { font-variant-numeric: tabular-nums; }
 .player input[type="range"] {
   --track: var(--metal);
   --rail: linear-gradient(to right, var(--ink) var(--pos, 0%), var(--track) var(--pos, 0%));
@@ -212,7 +205,7 @@ button:disabled { opacity: .45; cursor: default; }
   box-shadow: 0 1px #fff3, inset 0 1px #0004;
 }
 .player {
-  --key-size: clamp(36px, 8cqw, 40px);
+  --key-size: clamp(32px, 7cqw, 36px);
   --rail-height: clamp(6px, 1.55cqw, 9px);
   --thumb-height: clamp(20px, 4.7cqw, 26px);
   --thumb-width: calc(var(--thumb-height) * .75);
@@ -263,7 +256,6 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: var(--corner) var(--corner) 0 0;
   box-shadow: var(--rim), inset 0 .25cqw .15cqw #fff4;
 }
-.is-flow .portal { display: none; }
 .screw {
   position: absolute;
   width: 1.6cqw;
@@ -295,16 +287,16 @@ button:disabled { opacity: .45; cursor: default; }
   background: repeating-linear-gradient(#0007 0 .35cqw,#fff2 .4cqw .59cqw,transparent .65cqw 1.05cqw);
 }
 .grip:last-child { left: auto; right: 1.2cqw; }
-.face { margin: 1cqw var(--window-inset); }
-.player-heading, .player-controls, .player button, .artist {
+.face { margin: .7cqw var(--window-inset); }
+.player-heading, .player-controls, .player button:not([hidden]) {
   display: flex;
   align-items: center;
 }
 .player-heading {
-  --key-size: clamp(30px, 6cqw, 34px);
-  gap: 1.2cqw;
+  --key-size: clamp(28px, 5.5cqw, 32px);
+  gap: 2px;
 }
-.player-controls { gap: clamp(3px, 1cqw, 6px); margin-block: 4px; }
+.player-controls { gap: clamp(4px, 1.4cqw, 8px); margin-block: 2px; }
 #track-title {
   line-height: var(--key-size);
   padding-inline: .25em;
@@ -322,24 +314,10 @@ button:disabled { opacity: .45; cursor: default; }
   background: linear-gradient(var(--metal),var(--shell));
   box-shadow: inset 0 1px #fff5,0 2px 2px #0009,0 0 0 1px #0008;
 }
-#play { width: calc(1.1 * var(--key-size)); }
-/* Оставляем ход для перемотки даже на телефоне шириной 320 px. */
-@container (width < 340px) {
-  .player-controls { --key-size: 32px; gap: 2px; }
-  .player-time { font-size: 17px; }
-  .player-volume #volume { width: 40px; }
-}
-#mode-tv svg { width: 1.2em; height: 1.1em; }
-.unit #mode-tv[aria-expanded="true"] { color: #080808; background: var(--ink); }
-/* Маркировка напечатана прямо на корпусе. */
-.artist {
-  flex: none;
-  margin: 0;
-  white-space: nowrap;
-  font: inherit;
-  font-size: min(var(--artist-font-size), 1em);
-  letter-spacing: -.025em;
-}
+#play, #mode-tv { width: clamp(35px, 7.7cqw, 40px); }
+#mode-tv svg { width: 1.1em; height: 1.1em; }
+#mode-tv[aria-expanded="true"] .expand,
+#mode-tv[aria-expanded="false"] .collapse { display: none; }
 .portal {
   position: relative;
   aspect-ratio: 960 / 218;
@@ -373,12 +351,13 @@ button:disabled { opacity: .45; cursor: default; }
   box-shadow: 0 0 0 .35cqw #080808,0 .28cqw .15cqw .38cqw #ffffff32;
   cursor: pointer;
 }
-#flow:before {
+/* Строки растра поверх фотографии и титров во всех вариантах корпуса. */
+#flow::before {
   content: "";
   position: absolute;
   z-index: 3;
   inset: 0;
-  background: repeating-linear-gradient(#0000 0 2px,#00000014 2px 3px);
+  background: repeating-linear-gradient(#0000 0 2px, #0002 2px 3px);
   box-shadow: inset 0 1.6cqw 2cqw #000b,inset 0 -.6cqw 1.2cqw #0009;
   pointer-events: none;
 }
@@ -392,7 +371,6 @@ button:disabled { opacity: .45; cursor: default; }
   box-shadow: 0 0 0 .25cqw #090909, inset 0 0 1.8cqw #0003;
   border-radius: 1cqw;
 }
-.paper .fox { background-color: currentColor; }
 .paper #track-title {
   color: #141414;
   background: none;
@@ -451,9 +429,10 @@ button:disabled { opacity: .45; cursor: default; }
   --corner: 0px;
   --rim: inset 0 0 0 1px var(--tint);
 }
-.plain .unit, .plain .bezel { box-shadow: var(--rim); }
+.plain .unit { box-shadow: var(--rim); }
+.is-flow .plain .unit { box-shadow: none; }
 .plain .face { margin-block: 1px; }
-.plain .player { padding: .7cqw 1.5cqw 0; }
+.plain .player { padding-inline: .5cqw; }
 .plain #track-title {
   color: #000;
   border-radius: 0;
@@ -462,8 +441,8 @@ button:disabled { opacity: .45; cursor: default; }
   background: var(--accent) linear-gradient(90deg,#000e,#000b 3%,#0003 5.5%,transparent 8% 92%,#0003 94.5%,#000b 97%,#000e);
 }
 .plain .portal, .plain #flow { border-radius: 0; box-shadow: none; }
-.plain .bezel { padding-bottom: 1px; }
-.plain #flow::before { display: none; }
+.plain .bezel { padding: 0; box-shadow: none; }
+.plain #flow::before { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .is-flow .tray { animation: none; }
@@ -544,6 +523,13 @@ button:disabled { opacity: .45; cursor: default; }
   :root { --flow-tone: hsl(from var(--ink) h min(100, s * 2.3) max(31, 50 - s)); }
 }
 .flow-ink { flood-color: var(--flow-ink); }
+/* Сначала совмещаем фото и титры. Размываем весь кадр один раз под растром. */
+.flow-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  filter: url("#flow-screen");
+}
 /* Инверсия применяется к готовому фону, после выбора цветного или тонированного фото. */
 .flow-photo {
   position: absolute;
@@ -558,7 +544,7 @@ button:disabled { opacity: .45; cursor: default; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: url("#flow-tones") blur(.9px);
+  filter: url("#flow-tones");
   mix-blend-mode: hard-light;
 }
 .has-third-color .flow-photo img {
@@ -569,6 +555,40 @@ button:disabled { opacity: .45; cursor: default; }
   filter: none;
   mix-blend-mode: normal;
 }
+/* Обрабатываем только видимую часть титров. Инверсия фото на буквы не влияет. */
+.flow-print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font: 400 min(var(--flow-font-size), 7.5cqw)/1.12 PRINTF, monospace;
+  /* Маска неподвижна, под ней движутся только титры. */
+  --fade: min(1lh, 18%);
+  --edges: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  -webkit-mask-image: var(--edges);
+  mask-image: var(--edges);
+  filter: url("#flow-letters");
+  pointer-events: none;
+}
+#tv-lyrics {
+  position: absolute;
+  /* К началу строки она уже целиком вышла из нижней зоны затухания. */
+  top: calc(100% - var(--fade));
+  width: 100%;
+  padding-inline: 2%;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  letter-spacing: .1ch;
+  color: var(--ink);
+  -webkit-text-stroke: .26em #040104;
+  paint-order: stroke fill;
+  text-shadow: none;
+  pointer-events: none;
+}
+#tv-lyrics p { margin: 0; }
+#tv-lyrics .is-current { color: var(--accent); }
+#tv-lyrics p + p, #tv-lyrics .song-year { padding-top: 1lh; }
+#tv-lyrics span { display: block; }
 .cassette, .cassette img, .cassette video, .hands, .hands video {
   position: absolute;
   inset: 0;
@@ -638,27 +658,12 @@ button:disabled { opacity: .45; cursor: default; }
   filter: drop-shadow(0 0 .35em currentColor);
 }
 .portal-action:active .portal-key { transform: translateY(1px); }
-@media (hover: hover) and (pointer: fine) {
-  .portal-action:enabled:hover .portal-key {
+@media (any-hover: hover) {
+  .portal-action:enabled.mouse-active .portal-key,
+  .portal-action:enabled:not(.is-playing):hover .portal-key {
     opacity: 1;
     filter: brightness(1.4) drop-shadow(0 0 .08em currentColor) drop-shadow(0 0 .35em currentColor);
   }
-}
-.site-logo {
-  display: block;
-  margin-inline: auto;
-  max-width: 100%;
-  background-color: var(--ink);
-  -webkit-mask: var(--logo) center / contain no-repeat;
-  mask: var(--logo) center / contain no-repeat;
-}
-.fox {
-  --logo: url("icons/fox.svg?v=bec03de2658b");
-  display: inline-block;
-  width: 1.1em;
-  aspect-ratio: 1;
-  vertical-align: middle;
-  margin-inline-start: .25em;
 }
 main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 #index { padding-inline: .7em; }
@@ -743,5 +748,20 @@ footer {
 footer > p { margin-block: 0; }
 
 @media (orientation: portrait) {
-  .page-layout > :not(footer) { width: 100%; }
+  .page-layout > :not(footer), .is-flow .page-layout > .player-dock { width: 100%; }
+}
+@media (orientation: landscape) {
+  /* Фото заполняет всё окно за компактной панелью. Титры уходят у её нижней границы. */
+  .is-flow .tray {
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+  }
+  .is-flow .flow-print { top: var(--unit-height, 0px); }
+  .is-flow #flow .portal-action { padding-top: var(--unit-height, 0px); }
+  .is-flow #playback-error { z-index: 2; }
+  .is-flow .bezel { padding: 0; box-shadow: none; border-radius: 0; }
+  .is-flow .bezel .hardware { display: none; }
+  .is-flow .bezel #flow { border-radius: 0; box-shadow: none; }
 }
