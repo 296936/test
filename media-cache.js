@@ -262,7 +262,7 @@ window.tv2Cache = (() => {
       record(data.key, true);
       render();
     });
-    await navigator.serviceWorker.register('./sw.js?v=5cc53fbf1176', {updateViaCache: 'none'});
+    await navigator.serviceWorker.register('./sw.js?v=ce78565b0f11', {updateViaCache: 'none'});
     try {
       channel = new BroadcastChannel(name);
       channel.onmessage = ({data}) => {

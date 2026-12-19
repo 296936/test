@@ -23,7 +23,12 @@
   const surface = document.querySelector('main');
   const photo = chooseBackground(catalog.header.photos);
   const pagePhoto = document.getElementById('page-photo');
-  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, () => recolor());
+  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, id => {
+    recolor();
+    // При автопереходе открываем новую запись, а при паузе не меняем выбор читателя.
+    const rows = links.get(id);
+    if (rows && !rows.some(link => link.getAttribute('aria-expanded') === 'true')) selectRow(rows[0]);
+  });
   const recolor = setupPlayerSettings(() => {
     if (!photo || pagePhoto.hasAttribute('src')) return;
     const backdrop = document.getElementById('photo-backdrop');
@@ -36,7 +41,7 @@
     }, {once: true});
     pagePhoto.src = photo;
   }, player.setRandomSongs);
-  renderIndex(catalog, tracks, player);
+  const selectRow = renderIndex(catalog, tracks, player);
   const links = new Map();
   for (const link of surface.querySelectorAll('a[data-track]')) {
     if (!links.has(link.dataset.track)) links.set(link.dataset.track, []);
@@ -71,5 +76,5 @@
   const linkedId = tracks.get(search.get('track'))?.id
     || catalog.tracks.find(track => track.name.toLowerCase() === filename)?.id
     || collection?.songs.find(song => song.id.toLowerCase() === songId)?.tracks[0];
-  if (linkedId) player.select(linkedId, false);
+  if (linkedId) selectRow(links.get(linkedId)[0]);
 })();

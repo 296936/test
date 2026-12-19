@@ -85,7 +85,7 @@ button:disabled { opacity: .45; cursor: default; }
 
 #player-settings, footer { font-family: Fairfax, monospace; }
 #player-settings { border: 1px solid color-mix(in srgb, var(--ink) 65%, #000); }
-.index .track-details, .song-about, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
+.index .track-details, .song-about, .song-lyrics, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
 .player-dock {
   --window-inset: 3.9cqw;
   --corner: 1.6cqw;
@@ -115,7 +115,7 @@ button:disabled { opacity: .45; cursor: default; }
   min-height: 0;
 }
 .is-flow .page-layout { min-height: 0; }
-.is-flow .page-layout > :is(main, footer) { display: none; }
+.is-flow .page-layout > :is(main, footer), .is-flow #cass { display: none; }
 .is-flow .page-layout > .player-dock {
   position: fixed;
   inset: 0 0 auto;
@@ -464,7 +464,7 @@ button:disabled { opacity: .45; cursor: default; }
   accent-color: var(--ink);
 }
 #player-settings::backdrop { background: rgb(0 0 0 / 45%); }
-:root:has(#player-settings[open]) { overflow: hidden; }
+:root:has(dialog[open]) { overflow: hidden; }
 .settings-header {
   position: sticky;
   top: 0;
@@ -621,13 +621,14 @@ button:disabled { opacity: .45; cursor: default; }
   width: 100%;
   height: 100%;
   padding: 0;
-  color: var(--accent);
+  color: var(--ink);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .portal-action:focus-visible { outline: none; }
 .portal-action:focus-visible .portal-key { outline: 2px solid var(--ink); outline-offset: 3px; }
 .portal-key {
+  color: var(--ink);
   display: grid;
   place-items: center;
   width: clamp(31.5px, 8.25cqw, 54px);
@@ -687,11 +688,22 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
   background: var(--accent);
 }
 .album-count { font-size: .7em; line-height: 1; white-space: nowrap; }
-.index-album .entries { display: grid; row-gap: .26em; padding-inline-start: 1em; }
-.entries > li:not(.braces-text) { position: relative; }
+.index-album .entries { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: .26em; }
+.song-summary {
+  position: relative;
+  padding: .08em .3em .12em;
+  cursor: pointer;
+}
+.song-entry:is(:hover, :focus-within) { outline: 1px solid var(--ink); }
+.song-entry.is-selected { outline: 2px solid var(--accent); }
+.song-name { display: flow-root; overflow-wrap: break-word; }
 .index a { text-decoration: none; }
-.index a:hover { text-decoration: underline; }
-.index a[aria-current] { color: inherit; }
+.song-summary a[data-track] { color: inherit; }
+.song-summary a[aria-current] strong::after {
+  content: "\00a0▶";
+  color: var(--accent);
+  font: normal .78em/1 sans-serif;
+}
 .emoji {
   display: inline-block;
   font: 1em/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
@@ -699,10 +711,10 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
   filter: brightness(1.5) url("#emoji-tint");
 }
 /* Название и About начинаются у одного края, значок занимает поле слева. */
-.entries > .has-icon { padding-inline-start: 1.65em; }
+.has-icon .song-summary { padding-inline-start: 1.95em; }
 .track-icon {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: .08em auto auto .3em;
   display: grid;
   place-items: center;
   width: 1.4em;
@@ -718,25 +730,46 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
   border-radius: .2em;
 }
 /* На строках без названия высоту определяют только подробности. */
-.entries li:has(> .track-details) { line-height: 0; }
-.entries li:has(> .track-details) > a { line-height: 1.35; }
+.song-name:has(> .track-details) { line-height: 0; }
+.song-name:has(> .track-details) > a { line-height: 1.35; }
 .index .track-details { font-weight: normal; line-height: 1.15; }
-.index .track-details, .song-about { font-size: .82em; }
-.index a[aria-current]::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -.8em;
-  inset-block-start: .33em;
-  width: .55em;
-  height: .65em;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
+.index .track-details, .song-about, .song-lyrics { font-size: .82em; }
 .song-about {
   margin: -.25em 0 0; /* Зазор до названия песни. */
   line-height: 1.15;
   white-space: pre-line;
 }
+.song-tools {
+  float: right;
+  display: flex;
+  margin-inline-start: .3em;
+  color: var(--accent);
+  font: clamp(16px, 4.6cqw, 21px)/1 Fairfax, monospace;
+  white-space: nowrap;
+}
+.song-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .22em;
+  min-height: max(32px, 1.35rem);
+  padding: .2em .35em;
+}
+.song-tools button:enabled:hover { background: var(--accent); color: #000; }
+.song-tools .play-icon { width: .5em; height: .62em; }
+.song-lyrics {
+  contain: inline-size;
+  padding: .35em .45em .65em;
+  text-align: left;
+  font-style: italic;
+  font-weight: normal;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.song-lyrics p { margin: 0; }
+.song-lyrics p + p { margin-block-start: 1lh; }
+.song-lyrics .is-current { color: var(--accent); }
 footer {
   margin-block-start: 1em;
   font-size: .9em;

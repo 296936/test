@@ -6,15 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=80c1f7b8be9b">
-  <script src="coll/catalog.js?v=8bda56716306" defer></script>
-  <script src="coll/media.js?v=42a1881bd769" defer></script>
+  <link rel="stylesheet" href="site.css?v=753a5b11784e">
+  <script src="coll/catalog.js?v=037cc8211677" defer></script>
+  <script src="coll/media.js?v=44c6dda55c0b" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=991ca278fe79" defer></script>
+  <script src="media-cache.js?v=f7b85d74fec9" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=692d0cc4b59c" defer></script>
-  <script src="views.js?v=10f9bf975899" defer></script>
-  <script src="site.js?v=b32090f61ac7" defer></script>
+  <script src="player.js?v=3840eaef20da" defer></script>
+  <script src="views.js?v=e8d751be4b7e" defer></script>
+  <script src="site.js?v=6006bfe5c7af" defer></script>
 </head>
 
 <body>
@@ -177,11 +177,24 @@
       </section>
     </template>
     <template id="song">
-      <li>
-        <a data-track><span class="track-icon" aria-hidden="true"></span><strong></strong></a><span
-          class="track-details"></span>
-        <p class="song-about"></p>
+      <li class="song-entry">
+        <div class="song-summary">
+          <div class="song-name">
+            <a data-track aria-expanded="false"><span class="track-icon" aria-hidden="true"></span><strong></strong></a><span
+              class="track-details"></span>
+          </div>
+          <p class="song-about"></p>
+        </div>
       </li>
+    </template>
+    <template id="song-tools">
+      <div class="song-tools" role="group" aria-label="Воспроизведение">
+        <button type="button" class="song-audio" title="Слушать в каталоге"><span class="play-icon" aria-hidden="true"></span>AUDIO</button>
+        <button type="button" class="song-flow"><span class="play-icon" aria-hidden="true"></span>FLOW</button>
+      </div>
+    </template>
+    <template id="song-lyrics">
+      <div id="song-text" class="song-lyrics" role="region" aria-label="Текст песни"></div>
     </template>
     <template id="insert">
       <li class="braces-text"></li>
