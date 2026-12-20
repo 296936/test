@@ -69,10 +69,8 @@ function songRow(song, track, template, first) {
 }
 
 function setupSongPanel(output, tracks, player) {
-  const tools = cloneBlock('song-tools');
   const text = cloneBlock('song-lyrics');
-  const play = tools.querySelector('.song-audio');
-  const flow = tools.querySelector('.song-flow');
+  const paragraphs = text.getElementsByTagName('p');
   const audio = document.getElementById('audio');
   const dock = document.querySelector('.player-dock');
   let selected, currentVerse;
@@ -111,7 +109,7 @@ function setupSongPanel(output, tracks, player) {
     // Открытая карточка может отличаться от записи в плеере.
     const playing = selected?.hasAttribute('aria-current') && !audio.paused && !audio.ended && !audio.error;
     const index = playing ? starts.findLastIndex(time => time <= audio.currentTime) : -1;
-    const verse = text.children[index];
+    const verse = paragraphs[index];
     if (verse === currentVerse) return;
     currentVerse?.classList.remove('is-current');
     currentVerse = verse;
@@ -119,7 +117,8 @@ function setupSongPanel(output, tracks, player) {
     if (currentVerse) revealSong();
   }
   function updateTiming() {
-    starts = verseStarts(tracks.get(selected?.dataset.track)?.song, audio.duration);
+    const song = tracks.get(selected?.dataset.track)?.song;
+    starts = verseStarts(song?.mp3Lyrics ?? song, audio.duration);
     syncVerse();
   }
   audio.addEventListener('durationchange', updateTiming);
@@ -129,23 +128,26 @@ function setupSongPanel(output, tracks, player) {
 
   function showLyrics(song) {
     text.replaceChildren();
-    if (!song.verses?.length) {
+    const lyrics = song.mp3Lyrics ?? song;
+    if (!lyrics.verses?.length) {
       text.textContent = song.details || 'Текст отсутствует.';
       return;
     }
-    for (const verse of song.verses) {
-      // В каталоге каждая исходная строка начинается с прописной. Титры TV не меняем.
+    for (const verse of lyrics.verses) {
+      // В редакторской версии уже расставлены знаки препинания.
+      if (song.mp3Lyrics) {
+        text.append(element('p', verse.replaceAll('\n', ' ')));
+        continue;
+      }
       const paragraph = verse.replace(/(^|[.!?…])([^\p{L}\d]*)(\p{L})/gmu,
         (_, stop, prefix, letter) => stop + prefix + letter.toUpperCase())
         .replace(/([^.!?…])\n/g, '$1. ').replaceAll('\n', ' ')
         .replace(/[.…]+$/, '') + '…';
       text.append(element('p', paragraph));
     }
-    if (song.year) text.append(element('p', song.year));
+    insertVerseBreaks(text, lyrics);
+    if (lyrics.year) text.append(element('p', lyrics.year));
   }
-
-  play.addEventListener('click', () => player.play(selected.dataset.track, 'audio'));
-  flow.addEventListener('click', () => player.play(selected.dataset.track, 'flow'));
 
   function select(link) {
     if (link !== selected) {
@@ -157,11 +159,8 @@ function setupSongPanel(output, tracks, player) {
       entry.classList.add('is-selected');
       const {song} = tracks.get(link.dataset.track);
       pendingHeading = true;
-      entry.querySelector('.song-name').prepend(tools);
       entry.append(text);
       showLyrics(song);
-      flow.disabled = !hasTVPhoto(song);
-      flow.title = flow.disabled ? 'У записи нет вертикального фото' : 'Запустить с фоном и титрами';
       player.cue(link.dataset.track);
       updateTiming();
     }
@@ -169,16 +168,16 @@ function setupSongPanel(output, tracks, player) {
   }
   output.addEventListener('click', event => {
     const row = event.target.closest('.song-summary');
-    if (!row || tools.contains(event.target) || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!row || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     const link = row.querySelector('[data-track]');
     if (link === selected) {
       // Сворачиваем карточку, сохраняя позицию и состояние плеера.
       link.setAttribute('aria-expanded', 'false');
       row.closest('.song-entry').classList.remove('is-selected');
-      tools.remove();
       text.remove();
       selected = null;
+      player.cue(null);
       updateTiming();
     } else {
       select(link);

@@ -132,7 +132,19 @@ function flowHueMatrix(degrees) {
   return row.repeat(3) + '0 0 0 1 0';
 }
 
-// Индекс и TV используют одни границы куплетов. Без TrackBand каждая
+// Разделители занимают свободную строку между куплетами, без своих меток TrackBand.
+function insertVerseBreaks(container, song) {
+  if (!song?.verseBreaks?.length) return;
+  const verses = container.querySelectorAll('p');
+  for (const index of song.verseBreaks) {
+    const divider = document.createElement('div');
+    divider.className = 'verse-break';
+    divider.textContent = '* * *';
+    container.insertBefore(divider, verses[index] ?? null);
+  }
+}
+
+// Для каждого варианта текста без подходящей разметки TrackBand каждая
 // исходная строка получает одинаковую долю записи независимо от переносов.
 function verseStarts(song, duration) {
   const verses = song?.verses;
@@ -149,10 +161,10 @@ function verseStarts(song, duration) {
 }
 
 // Измеряем реальные переносы один раз после смены песни, ширины или шрифта.
-// Смещение и текущий куплет определяем по одной шкале времени MP3.
+// Смещение титров определяем по времени MP3.
 function setupTVLyrics(audio, screen, soundActive) {
   const roll = document.getElementById('tv-lyrics');
-  let song, frame, currentVerse;
+  let song, frame;
   let points = [];
 
   function draw() {
@@ -161,11 +173,6 @@ function setupTVLyrics(audio, screen, soundActive) {
     const time = audio.currentTime;
     const i = Math.max(0, points.findLastIndex(point => point.time <= time));
     const a = points[i], b = points[i + 1];
-    if (currentVerse !== a.verse) {
-      currentVerse?.classList.remove('is-current');
-      currentVerse = a.verse;
-      currentVerse?.classList.add('is-current');
-    }
     const y = b ? a.y + (b.y - a.y) * (time - a.time) / (b.time - a.time) : a.y;
     roll.style.transform = `translateY(${-y}px)`;
     if (b && soundActive()) frame = requestAnimationFrame(draw);
@@ -179,22 +186,22 @@ function setupTVLyrics(audio, screen, soundActive) {
     const marks = verseStarts(song, duration);
     // Во вступлении первая строка поднимается от нижнего края через маску.
     if (marks[0] > 0) {
-      points.push({time: 0, verse: verses[0], y: roll.offsetTop - roll.parentElement.clientHeight});
+      points.push({time: 0, y: roll.offsetTop - roll.parentElement.clientHeight});
     }
     verses.forEach((verse, index) => {
       const lines = verse.children;
       const start = marks[index];
       const end = marks[index + 1] ?? duration;
       Array.from(lines).forEach((line, i) => {
-        points.push({time: start + (end - start) * i / lines.length, verse: line.parentElement,
+        points.push({time: start + (end - start) * i / lines.length,
           y: line.offsetTop + line.offsetHeight});
       });
     });
-    // Год появляется после последней строки, не сдвигая время ни одного куплета.
-    const year = roll.querySelector('.song-year');
-    if (year && points.length) {
+    // Завершающий разделитель и год не сдвигают время ни одного куплета.
+    const tail = roll.lastElementChild;
+    if (tail !== verses[verses.length - 1] && points.length) {
       points.push({time: (points.at(-1).time + duration) / 2,
-        y: year.offsetTop + year.offsetHeight});
+        y: tail.offsetTop + tail.offsetHeight});
     }
     draw();
   }
@@ -208,7 +215,6 @@ function setupTVLyrics(audio, screen, soundActive) {
     select(selected) {
       cancelAnimationFrame(frame);
       points = [];
-      currentVerse = null;
       song = selected;
       roll.replaceChildren();
       roll.style.transform = '';
@@ -221,6 +227,7 @@ function setupTVLyrics(audio, screen, soundActive) {
         }
         roll.append(verse);
       }
+      insertVerseBreaks(roll, song);
       if (song?.year && roll.childElementCount) {
         const year = document.createElement('div');
         year.className = 'song-year';
@@ -259,7 +266,6 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
   const audioTime = autoTV.audio ?? autoTV.rolls ?? 15;
   const flowTime = autoTV.tvflow ?? 60;
   const auto = document.getElementById('settings-auto-tv');
-  const flow = document.getElementById('mode-tv');
   const screen = document.getElementById('flow');
   const lyrics = setupTVLyrics(audio, screen, soundActive);
   const image = screen.querySelector('img');
@@ -279,7 +285,7 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
     cycleStart = audio.currentTime - (screen.inert ? 0 : audioTime);
   }
   function syncMode() {
-    if (audioOnly || !auto.checked || !photo || flow.disabled || !soundActive()) return;
+    if (audioOnly || !auto.checked || !photo || !pair || !soundActive()) return;
     // Время MP3 останавливается на паузе и при буферизации.
     const elapsed = Math.max(0, audio.currentTime - cycleStart);
     const useFlow = elapsed % cycle >= audioTime;
@@ -305,13 +311,6 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
   landscape.addEventListener('change', () => {
     if (pair && !screen.inert) showFlow();
   });
-  function updateArrow() {
-    const label = screen.inert ? 'Развернуть экран' : 'Свернуть экран';
-    flow.disabled = !pair;
-    flow.setAttribute('aria-expanded', String(!screen.inert));
-    flow.setAttribute('aria-label', label);
-    flow.title = pair ? label : 'У записи нет вертикального фото';
-  }
   let indexScrollY = 0;
   function switchMode(useFlow) {
     // В TV индекс исключён из вёрстки. Запоминаем позицию и для автоматического переключения.
@@ -320,16 +319,13 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
     if (!useFlow) window.scrollTo({top: indexScrollY, behavior: 'instant'});
     screen.inert = !useFlow;
     setCassetteVisible(!useFlow);
-    updateArrow();
     if (useFlow) showFlow();
   }
+  function showCassette() {
+    if (!screen.inert) switchMode(false);
+  }
+  audio.addEventListener('error', showCassette);
   auto.addEventListener('change', restartInterval);
-  flow.addEventListener('click', () => {
-    if (!pair) return;
-    audioOnly = false;
-    switchMode(screen.inert);
-    restartInterval();
-  });
   image.addEventListener('error', () => {
     if (!pair || !photo || image.getAttribute('src') !== photo) return;
     if (photo === pair.landscape) {
@@ -339,9 +335,7 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
     }
     image.removeAttribute('src');
     pair = null;
-    if (!screen.inert) switchMode(false);
-    else updateArrow();
-    flow.title = 'Не удалось загрузить фото';
+    showCassette();
   });
 
   // Раскрываем экран один раз при старте записи. Продолжение после паузы
@@ -364,10 +358,13 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
       photo = null;
       pair = chooseTVPair(song?.flow ?? []);
       if (!screen.inert && (stopped || !pair)) switchMode(false);
-      else updateArrow();
     },
-    // Явный выбор в каталоге действует и при переключении уже звучащей записи.
+    hasFlow: () => !!pair,
+    showCassette,
+    // Явный выбор режима действует и при переключении уже звучащей записи.
     startMode(mode) {
+      // Продолжение на том же кадре сохраняет и отсчёт автоматической смены режима.
+      if (mode === 'flow' && !screen.inert) return;
       audioOnly = mode === 'audio';
       if (audioOnly && !screen.inert) switchMode(false);
       if (!audioOnly && pair && screen.inert) switchMode(true);
@@ -376,7 +373,7 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
   };
 }
 
-function setupPortal(audio, header) {
+function setupPortal(audio, header, onModeChange) {
   const {cassetteSpeed = 0.5, overlays} = header;
   const cassette = document.querySelector('.portal .cassette');
   const reels = cassette.querySelector('video');
@@ -403,6 +400,7 @@ function setupPortal(audio, header) {
   // В FLOW останавливаем только скрытые видео. Звук и титры продолжаются.
   const modes = setupPlayerModes(audio, soundActive, header, visible => {
     cassetteVisible = visible;
+    onModeChange();
     if (visible) startReels();
     else {
       showStill();
@@ -431,16 +429,22 @@ function setupPortal(audio, header) {
       modes.select(track.song, stopped);
     },
     startMode: modes.startMode,
+    hasFlow: modes.hasFlow,
+    showCassette: modes.showCassette,
   };
 }
 
-function createPlayer(tracks, queue, header, output, onNewTrack) {
+function createPlayer(tracks, queue, header, output, revealTrack) {
   const dock = document.querySelector('.player-dock');
   const {playerTitleTemplate} = header;
   const audio = document.getElementById('audio');
-  const {showTrack, startMode} = setupPortal(audio, header);
+  const {showTrack, startMode, hasFlow, showCassette} = setupPortal(audio, header, updateModes);
   const actions = dock.querySelectorAll('.portal-action');
-  const play = document.getElementById('play');
+  const modes = dock.querySelector('.playback-modes');
+  const buttons = modes.querySelectorAll('button');
+  const flowButton = modes.querySelector('[data-mode="flow"]');
+  const cassette = document.getElementById('cass');
+  const screen = document.getElementById('flow');
   const seek = document.getElementById('seek');
   const volume = document.getElementById('volume');
   const mute = document.getElementById('mute');
@@ -448,6 +452,7 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   const title = document.getElementById('track-title');
   const error = document.getElementById('playback-error');
   let current = null;
+  let selected = null;
   let reservedNext;
   let startedTrack = null;
   let randomSongs = false;
@@ -528,6 +533,23 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     window.tv2Cache?.prepare(tracks.get(current), tracks.get(reservedNext));
   }
 
+  // В FLOW продолжаем показанную песню, даже если в каталоге читали другую.
+  function playbackTarget() {
+    return screen.inert ? selected : current;
+  }
+  function updateModes() {
+    const playing = !audio.paused && !audio.ended && !audio.error;
+    for (const action of actions) {
+      action.hidden = !playing;
+      if (!playing) action.classList.remove('mouse-active');
+    }
+    const target = playbackTarget();
+    modes.hidden = playing || !target;
+    if (modes.hidden) return;
+    const surface = screen.inert ? cassette : screen;
+    if (modes.parentElement !== surface) surface.append(modes);
+    flowButton.hidden = target === current ? !hasFlow() : !hasTVPhoto(tracks.get(target)?.song);
+  }
   function project() {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
     seek.max = duration || 1;
@@ -538,14 +560,6 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     seek.setAttribute('aria-valuetext', format(audio.currentTime));
     // У выбранной по ссылке записи MP3 ещё не загружен, длительность уже есть в каталоге.
     durationLabel.textContent = tracks.get(current)?.mp3Info?.duration || format(duration);
-    play.disabled = current === null && queue.length === 0;
-    play.classList.toggle('is-playing', !audio.paused);
-    play.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Остановить');
-    for (const action of actions) {
-      action.disabled = play.disabled;
-      action.classList.toggle('is-playing', !audio.paused);
-      action.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Пауза');
-    }
   }
   function resume(mode) {
     const requested = current;
@@ -554,6 +568,8 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     error.textContent = '';
     audio.play().catch(failure => {
       if (current === requested && failure.name !== 'AbortError') {
+        showCassette();
+        updateModes();
         error.textContent = 'Не удалось воспроизвести MP3.';
       }
     });
@@ -561,6 +577,7 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   function select(id, autoplay = true, mode) {
     const track = tracks.get(id);
     if (!track) return;
+    selected = id;
     if (current !== id) {
       window.tv2Cache?.stopBackground();
       reservedNext = undefined;
@@ -572,6 +589,7 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
     }
     if (randomSongs) played.add(id);
     project();
+    updateModes();
     if (autoplay) resume(mode);
   }
   function advance() {
@@ -581,10 +599,6 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
       window.tv2Cache?.stopBackground();
       if (current !== null) showTrack(tracks.get(current), true);
     }
-  }
-  function startPlayback() {
-    if (current === null) advance();
-    else resume();
   }
   for (const action of actions) {
     // Убираем только значок. Вся поверхность по-прежнему принимает щелчок.
@@ -602,23 +616,13 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
       clearTimeout(idleTimer);
       action.classList.remove('mouse-active');
     });
-    action.addEventListener('click', () => {
-      if (audio.paused) startPlayback();
-      else audio.pause();
+    action.addEventListener('click', () => audio.pause());
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      select(playbackTarget(), true, button.dataset.mode);
     });
   }
-  play.addEventListener('click', () => {
-    if (audio.paused) {
-      startPlayback();
-      return;
-    }
-    // Stop возвращает индекс и перематывает запись. Пауза на фото сохраняет экран.
-    window.tv2Cache?.stopBackground();
-    audio.pause();
-    audio.currentTime = 0;
-    showTrack(tracks.get(current), true);
-    project();
-  });
   seek.addEventListener('input', () => {
     audio.currentTime = seek.valueAsNumber;
   });
@@ -631,14 +635,19 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   audio.addEventListener('volumechange', () => mute.setAttribute('aria-pressed', audio.muted));
   for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'emptied', 'ended']) {
     audio.addEventListener(event, project);
+    if (event !== 'timeupdate') audio.addEventListener(event, updateModes);
   }
   audio.addEventListener('play', () => {
     if (audio.paused) return;
     output(current);
     if (current !== startedTrack) {
       startedTrack = current;
-      onNewTrack(current);
+      revealTrack(current, true);
     }
+  });
+  audio.addEventListener('pause', () => {
+    // Если карточку свернули во время песни, возвращаем выбор для продолжения.
+    if (audio.paused && !audio.ended && current && !selected) revealTrack(current, false);
   });
   for (const event of ['pause', 'ended', 'emptied', 'error']) {
     audio.addEventListener(event, () => {
@@ -649,16 +658,17 @@ function createPlayer(tracks, queue, header, output, onNewTrack) {
   audio.addEventListener('ended', advance);
   audio.addEventListener('error', () => {
     window.tv2Cache?.stopBackground();
+    updateModes();
     error.textContent = 'Файл MP3 недоступен.';
   });
   project();
+  updateModes();
   return {
-    play(id, mode) {
-      select(id, true, mode);
-    },
     // Во время прослушивания можно читать другие песни, не меняя запись в плеере.
     cue(id) {
-      if (audio.paused) select(id, false);
+      selected = id;
+      if (id && audio.paused) select(id, false);
+      else updateModes();
     },
     setRandomSongs(enabled) {
       if (randomSongs === enabled) return;

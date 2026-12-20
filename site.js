@@ -23,8 +23,8 @@
   const surface = document.querySelector('main');
   const photo = chooseBackground(catalog.header.photos);
   const pagePhoto = document.getElementById('page-photo');
-  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, id => {
-    recolor();
+  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, (id, newTrack) => {
+    if (newTrack) recolor();
     // При автопереходе открываем новую запись, а при паузе не меняем выбор читателя.
     const rows = links.get(id);
     if (rows && !rows.some(link => link.getAttribute('aria-expanded') === 'true')) selectRow(rows[0]);

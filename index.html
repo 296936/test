@@ -6,15 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=753a5b11784e">
-  <script src="coll/catalog.js?v=037cc8211677" defer></script>
-  <script src="coll/media.js?v=44c6dda55c0b" defer></script>
+  <link rel="stylesheet" href="site.css?v=a17bf815efad">
+  <script src="coll/catalog.js?v=d7342433598c" defer></script>
+  <script src="coll/media.js?v=87898eef8ade" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=f7b85d74fec9" defer></script>
+  <script src="media-cache.js?v=4ea36382f542" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=3840eaef20da" defer></script>
-  <script src="views.js?v=e8d751be4b7e" defer></script>
-  <script src="site.js?v=6006bfe5c7af" defer></script>
+  <script src="player.js?v=9e715060b45e" defer></script>
+  <script src="views.js?v=e39227a59de2" defer></script>
+  <script src="site.js?v=f8c7187483eb" defer></script>
 </head>
 
 <body>
@@ -86,8 +86,12 @@
           <div class="player">
             <audio id="audio" preload="none"></audio>
             <div class="player-heading">
-              <button id="play" type="button" aria-label="Воспроизвести"><span class="play-icon"
-                  aria-hidden="true"></span></button>
+              <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true"
+                title="Закрепить плеер">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                  <path fill="currentColor" d="M6 2h12v2l-2 1v6l3 3v2h-6v4l-1 2-1-2v-4H5v-2l3-3V5L6 4Z" />
+                </svg>
+              </button>
               <h1 id="track-title" aria-live="polite"><span class="title-run"><span class="title-text">ALIS TV2</span></span></h1>
               <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog"
                 aria-controls="player-settings">
@@ -96,23 +100,8 @@
                     d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z" />
                 </svg>
               </button>
-              <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true"
-                title="Закрепить плеер">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M6 2h12v2l-2 1v6l3 3v2h-6v4l-1 2-1-2v-4H5v-2l3-3V5L6 4Z" />
-                </svg>
-              </button>
             </div>
             <div class="player-controls">
-              <button id="mode-tv" type="button" aria-label="Развернуть экран" aria-expanded="false"
-                aria-controls="flow" disabled>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 3l6 6m6 0 6-6M3 21l6-6m6 0 6 6" />
-                  <path class="expand" d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" />
-                  <path class="collapse" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" />
-                </svg>
-              </button>
               <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
               <span id="duration">0:00</span>
               <div class="player-volume">
@@ -140,7 +129,11 @@
                   loop playsinline disablepictureinpicture></video>
               </div>
             </div>
-            <button id="portal-action" class="portal-action" type="button" aria-label="Воспроизвести">
+            <div class="playback-modes" role="group" aria-label="Воспроизведение" hidden>
+              <button type="button" data-mode="flow" aria-controls="flow" title="Запустить с фоном и титрами" hidden>FLOW</button>
+              <button type="button" data-mode="audio" title="Слушать в каталоге">MP3</button>
+            </div>
+            <button id="portal-action" class="portal-action" type="button" aria-label="Пауза" hidden>
               <span class="portal-key" aria-hidden="true"></span>
             </button>
           </div>
@@ -157,7 +150,7 @@
               <div class="flow-photo"><img alt=""></div>
               <div class="flow-print"><div id="tv-lyrics"></div></div>
             </div>
-            <button type="button" class="portal-action" aria-label="Воспроизвести">
+            <button type="button" class="portal-action" aria-label="Пауза" hidden>
               <span class="portal-key" aria-hidden="true"></span>
             </button>
           </div>
@@ -186,12 +179,6 @@
           <p class="song-about"></p>
         </div>
       </li>
-    </template>
-    <template id="song-tools">
-      <div class="song-tools" role="group" aria-label="Воспроизведение">
-        <button type="button" class="song-audio" title="Слушать в каталоге"><span class="play-icon" aria-hidden="true"></span>AUDIO</button>
-        <button type="button" class="song-flow"><span class="play-icon" aria-hidden="true"></span>FLOW</button>
-      </div>
     </template>
     <template id="song-lyrics">
       <div id="song-text" class="song-lyrics" role="region" aria-label="Текст песни"></div>

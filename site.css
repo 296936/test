@@ -1,9 +1,4 @@
 @font-face {
-  font-family: "DejaVu LGC Sans Mono";
-  src: url("fonts/dejavu-lgc-sans-mono.woff2?v=2548c0ac11d2") format("woff2");
-  font-display: swap;
-}
-@font-face {
   font-family: Fairfax;
   src: url("fonts/fairfax.woff2?v=f69bd80d524b") format("woff2");
   font-display: swap;
@@ -17,15 +12,38 @@
 :root {
   --ink: #f4f4f4;
   --accent: #ffd454;
-  /* Размер текста песни на экране TV относительно шрифта страницы. */
+
+  /* MP3. Текст песни. Размер относительно шрифта страницы, высота строки и интервал между буквами. */
+  --mp3-font-size: .984rem;
+  --mp3-line-height: 1.15;
+  --mp3-letter-spacing: -.045em;
+  /* Отступ перед текстом и промежуток между куплетами. 1lh — одна строка песни. */
+  --mp3-top-gap: 1lh;
+  --mp3-verse-gap: 1lh;
+  /* Отступы сверху и снизу строки * * * в тексте песни. */
+  --mp3-stars-margins: .5lh;
+
+  /* MP3. Описание About. Размер, высота строки и отступ от названия. */
+  --mp3-about-font-size: .984rem;
+  --mp3-about-line-height: .85;
+  --mp3-about-gap: .05em;
+
+  /* FLOW. Размер титров относительно шрифта страницы, высота строки и интервал между буквами. */
   --flow-font-size: 1.7rem;
+  --flow-line-height: 1.12;
+  --flow-letter-spacing: .1ch;
+  /* Промежуток между куплетами. 1lh — одна строка титров. */
+  --flow-verse-gap: 1lh;
+  /* Отступы сверху и снизу строки * * * в титрах. */
+  --flow-stars-margins: .5lh;
+
   /* TV. Насыщенность полутонов фото и кромки букв от 0% до 100%. */
   --flow-photo-color: 100%;
   color-scheme: dark;
   background: #000;
   color: var(--ink);
   /* Базовый размер страницы с учётом масштаба из настроек. */
-  font: calc(1.5rem * var(--font-scale, 1))/1.35 "DejaVu LGC Sans Mono", monospace;
+  font: calc(1.5rem * var(--font-scale, 1))/1.35 Fairfax, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -83,7 +101,6 @@ button:disabled { opacity: .45; cursor: default; }
   margin-inline: auto;
 }
 
-#player-settings, footer { font-family: Fairfax, monospace; }
 #player-settings { border: 1px solid color-mix(in srgb, var(--ink) 65%, #000); }
 .index .track-details, .song-about, .song-lyrics, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
 .player-dock {
@@ -103,10 +120,11 @@ button:disabled { opacity: .45; cursor: default; }
   box-shadow: 0 .25em .5em #000d, 0 .55em 1.4em #000a;
 }
 /* В альбомном окне панель сохраняет ширину кассеты даже при раскрытом TV. */
-.page-layout > .player-dock:not(.plain) {
+.page-layout > .player-dock:not(.plain),
+.page-layout:has(> .player-dock:not(.plain)) > main {
   width: min(96%, 580px, max(320px, 71.43dvh));
 }
-.page-layout > .player-dock { min-width: min(96%, 320px); }
+.page-layout > :is(.player-dock, main) { min-width: min(96%, 320px); }
 .player-dock.is-unpinned { top: calc(-1 * var(--controls-height, 0px)); }
 :root.is-flow, .is-flow body {
   overflow: hidden;
@@ -151,18 +169,43 @@ button:disabled { opacity: .45; cursor: default; }
   text-align: center;
 }
 #track-title.is-scrolling { text-align: start; text-overflow: clip; }
+.title-run { position: relative; top: 3px; }
 .is-scrolling .title-run { display: inline-flex; vertical-align: top; }
 .is-scrolling .title-text { flex: none; padding-inline-end: 1ch; }
-.play-icon {
-  width: 1em;
-  height: 1.05em;
+.playback-modes:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+  font: clamp(18px, 4.8cqw, 22px)/1 Fairfax, monospace;
+}
+.playback-modes button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  width: 4.55em;
+  height: 1.8em;
+  padding: 0;
+  border-radius: .35em;
+  color: #000;
+}
+.playback-modes button:is(:hover, :focus-visible):enabled {
+  filter: brightness(1.2) drop-shadow(0 0 .25em var(--accent));
+}
+.playback-modes button, .portal-key {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 60%, white), var(--accent) 60%);
+  box-shadow: inset 1px 2px 2px #fffa, inset -2px -3px 4px #0009, 0 2px 4px #000;
+}
+.playback-modes button::before {
+  content: "";
+  width: .62em;
+  aspect-ratio: .85;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-#play.is-playing .play-icon {
-  width: .9em;
-  height: .9em;
-  clip-path: none;
 }
 .player #seek { flex: 1; }
 .player-volume {
@@ -240,7 +283,7 @@ button:disabled { opacity: .45; cursor: default; }
 #playback-error { text-align: center; }
 
 /* Окраска корпуса меняется вместе с основным цветом страницы. */
-.player-dock:not(.plain) .unit { --accent: var(--ink); }
+.player-dock:not(.plain) .player { --accent: var(--ink); }
 .unit {
   color: var(--ink);
   font: clamp(19px, 5cqw, 26px)/1 Fairfax, monospace;
@@ -314,10 +357,6 @@ button:disabled { opacity: .45; cursor: default; }
   background: linear-gradient(var(--metal),var(--shell));
   box-shadow: inset 0 1px #fff5,0 2px 2px #0009,0 0 0 1px #0008;
 }
-#play, #mode-tv { width: clamp(35px, 7.7cqw, 40px); }
-#mode-tv svg { width: 1.1em; height: 1.1em; }
-#mode-tv[aria-expanded="true"] .expand,
-#mode-tv[aria-expanded="false"] .collapse { display: none; }
 .portal {
   position: relative;
   aspect-ratio: 960 / 218;
@@ -349,7 +388,6 @@ button:disabled { opacity: .45; cursor: default; }
   container-type: inline-size;
   background: var(--flow-ink);
   box-shadow: 0 0 0 .35cqw #080808,0 .28cqw .15cqw .38cqw #ffffff32;
-  cursor: pointer;
 }
 /* Строки растра поверх фотографии и титров во всех вариантах корпуса. */
 #flow::before {
@@ -387,7 +425,6 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: .35cqw;
   color: var(--paper);
 }
-.paper #play { background: var(--tint); color: #fff; }
 .paper .player input[type="range"] { --rail: linear-gradient(to right,#121212 var(--pos, 0%), var(--track) var(--pos, 0%)); }
 .paper .portal { border-radius: 3cqw; box-shadow: 0 0 0 .25cqw #111; }
 .paper .bezel { padding: .85cqw calc(var(--window-inset) + 1.65cqw) 2cqw; }
@@ -414,11 +451,6 @@ button:disabled { opacity: .45; cursor: default; }
   color: inherit;
 }
 .neon .portal, .neon #flow { border-radius: 0; box-shadow: 0 0 0 .15cqw var(--tint); }
-.neon #mode-tv {
-  box-shadow: 0 0 0 .18cqw var(--ink);
-  border-radius: .25cqw;
-  background: #101010;
-}
 .neon .bezel { padding-bottom: 3cqw; }
 .neon .bezel .screw { bottom: .7cqw; }
 
@@ -560,7 +592,7 @@ button:disabled { opacity: .45; cursor: default; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  font: 400 min(var(--flow-font-size), 7.5cqw)/1.12 PRINTF, monospace;
+  font: 400 min(var(--flow-font-size), 7.5cqw)/var(--flow-line-height) PRINTF, monospace;
   /* Маска неподвижна, под ней движутся только титры. */
   --fade: min(1lh, 18%);
   --edges: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
@@ -578,7 +610,7 @@ button:disabled { opacity: .45; cursor: default; }
   text-align: center;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  letter-spacing: .1ch;
+  letter-spacing: var(--flow-letter-spacing);
   color: var(--ink);
   -webkit-text-stroke: .26em #040104;
   paint-order: stroke fill;
@@ -586,8 +618,9 @@ button:disabled { opacity: .45; cursor: default; }
   pointer-events: none;
 }
 #tv-lyrics p { margin: 0; }
-#tv-lyrics .is-current { color: var(--accent); }
-#tv-lyrics p + p, #tv-lyrics .song-year { padding-top: 1lh; }
+.verse-break { text-align: center; font-style: normal; white-space: pre; }
+#tv-lyrics .verse-break { padding-block: var(--flow-stars-margins); }
+#tv-lyrics p + p, #tv-lyrics p + .song-year { padding-top: var(--flow-verse-gap); }
 #tv-lyrics span { display: block; }
 .cassette, .cassette img, .cassette video, .hands, .hands video {
   position: absolute;
@@ -612,7 +645,7 @@ button:disabled { opacity: .45; cursor: default; }
   width: calc(100% / .75);
 }
 /* Наведение и нажатие работают по всей площади кассеты или фото TV. */
-.portal-action {
+.portal-action:not([hidden]) {
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -621,21 +654,26 @@ button:disabled { opacity: .45; cursor: default; }
   width: 100%;
   height: 100%;
   padding: 0;
-  color: var(--ink);
+  color: var(--accent);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+/* В FLOW отсчитываем центр от всего экрана, включая высоту плеера. */
+#flow :is(.portal-key, .playback-modes) {
+  position: fixed;
+  inset: 50dvh auto auto 50vw;
+  translate: -50% -50%;
+}
+#flow .playback-modes { width: max-content; }
 .portal-action:focus-visible { outline: none; }
-.portal-action:focus-visible .portal-key { outline: 2px solid var(--ink); outline-offset: 3px; }
+.portal-action:focus-visible .portal-key { outline: 2px solid var(--accent); outline-offset: 3px; }
 .portal-key {
-  color: var(--ink);
+  color: var(--accent);
   display: grid;
   place-items: center;
-  width: clamp(31.5px, 8.25cqw, 54px);
+  width: clamp(56px, 14cqw, 80px);
   aspect-ratio: 1.45;
   border-radius: 16% / 23%;
-  background: linear-gradient(160deg, color-mix(in srgb, currentColor 60%, white), currentColor 60%);
-  box-shadow: inset 1px 2px 2px #fffa, inset -2px -3px 4px #0009, 0 2px 4px #000;
   opacity: 0;
   transition: opacity 140ms ease;
   pointer-events: none;
@@ -643,29 +681,14 @@ button:disabled { opacity: .45; cursor: default; }
 .portal-key::before {
   content: "";
   width: 31%;
-  aspect-ratio: .88;
-  margin-left: 6%;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: linear-gradient(135deg, #393939, #000);
-}
-.is-playing .portal-key::before {
   aspect-ratio: 1;
-  margin-left: 0;
-  clip-path: none;
   background: linear-gradient(to right, #101010 35%, transparent 35% 65%, #101010 65%);
 }
-.portal-action:is(:focus-visible, :active) .portal-key {
+.portal-action:is(:focus-visible, :active, .mouse-active) .portal-key {
   opacity: 1;
   filter: drop-shadow(0 0 .35em currentColor);
 }
 .portal-action:active .portal-key { transform: translateY(1px); }
-@media (any-hover: hover) {
-  .portal-action:enabled.mouse-active .portal-key,
-  .portal-action:enabled:not(.is-playing):hover .portal-key {
-    opacity: 1;
-    filter: brightness(1.4) drop-shadow(0 0 .08em currentColor) drop-shadow(0 0 .35em currentColor);
-  }
-}
 main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 #index { padding-inline: .7em; }
 #index, .index a { scroll-margin-block-start: calc(var(--dock-height, 0px) + 1em); }
@@ -695,23 +718,35 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
   cursor: pointer;
 }
 .song-entry:is(:hover, :focus-within) { outline: 1px solid var(--ink); }
-.song-entry.is-selected { outline: 2px solid var(--accent); }
+/* Рамка выбранной песни занимает всю ширину плеера, включая поля Индекса. */
+.song-entry.is-selected {
+  margin-inline: calc(50% - 50cqw);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.is-selected .song-summary {
+  background: var(--accent);
+  color: #000;
+  padding-block: .2em;
+}
+.is-selected .song-summary :is(.song-about, .track-details) {
+  color: color-mix(in srgb, var(--accent) 23%, #000);
+}
+.is-selected .track-icon { top: .2em; }
+.is-selected .song-summary .emoji { filter: grayscale(1) brightness(.35); }
+.is-selected .mp3-icon { background: #000; color: var(--accent); }
+.is-selected .song-summary a:focus-visible { outline-color: #000; }
 .song-name { display: flow-root; overflow-wrap: break-word; }
 .index a { text-decoration: none; }
 .song-summary a[data-track] { color: inherit; }
-.song-summary a[aria-current] strong::after {
-  content: "\00a0▶";
-  color: var(--accent);
-  font: normal .78em/1 sans-serif;
-}
 .emoji {
   display: inline-block;
   font: 1em/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   color: white;
   filter: brightness(1.5) url("#emoji-tint");
 }
-/* Название и About начинаются у одного края, значок занимает поле слева. */
-.has-icon .song-summary { padding-inline-start: 1.95em; }
+/* Место для значка нужно только названию. About занимает всю ширину. */
+.has-icon .song-name { padding-inline-start: 1.65em; }
 .track-icon {
   position: absolute;
   inset: .08em auto auto .3em;
@@ -723,7 +758,7 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 .track-icon .emoji { font-size: .9em; }
 .track-icon img { height: 1em; width: auto; }
 .mp3-icon {
-  font: bold .56em/1.35 "DejaVu LGC Sans Mono", monospace;
+  font: bold .56em/1.35 Fairfax, monospace;
   padding-inline: .18em;
   background: var(--ink);
   color: #000;
@@ -732,43 +767,26 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 /* На строках без названия высоту определяют только подробности. */
 .song-name:has(> .track-details) { line-height: 0; }
 .song-name:has(> .track-details) > a { line-height: 1.35; }
-.index .track-details { font-weight: normal; line-height: 1.15; }
-.index .track-details, .song-about, .song-lyrics { font-size: .82em; }
+.index .track-details { font-size: .82em; font-weight: normal; line-height: 1.15; }
 .song-about {
-  margin: -.25em 0 0; /* Зазор до названия песни. */
-  line-height: 1.15;
+  font-size: var(--mp3-about-font-size);
+  margin: var(--mp3-about-gap) 0 0;
+  line-height: var(--mp3-about-line-height);
   white-space: pre-line;
 }
-.song-tools {
-  float: right;
-  display: flex;
-  margin-inline-start: .3em;
-  color: var(--accent);
-  font: clamp(16px, 4.6cqw, 21px)/1 Fairfax, monospace;
-  white-space: nowrap;
-}
-.song-tools button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .22em;
-  min-height: max(32px, 1.35rem);
-  padding: .2em .35em;
-}
-.song-tools button:enabled:hover { background: var(--accent); color: #000; }
-.song-tools .play-icon { width: .5em; height: .62em; }
 .song-lyrics {
   contain: inline-size;
-  padding: .35em .45em .65em;
+  padding: var(--mp3-top-gap) .45em .65em;
   text-align: left;
-  font-style: italic;
+  font-size: var(--mp3-font-size);
   font-weight: normal;
-  letter-spacing: -.045em;
-  line-height: 1.15;
+  letter-spacing: var(--mp3-letter-spacing);
+  line-height: var(--mp3-line-height);
   overflow-wrap: anywhere;
 }
 .song-lyrics p { margin: 0; }
-.song-lyrics p + p { margin-block-start: 1lh; }
+.song-lyrics p + p { margin-block-start: var(--mp3-verse-gap); }
+.song-lyrics .verse-break { padding-block: var(--mp3-stars-margins); }
 .song-lyrics .is-current { color: var(--accent); }
 footer {
   margin-block-start: 1em;
@@ -792,7 +810,6 @@ footer > p { margin-block: 0; }
     width: 100vw;
   }
   .is-flow .flow-print { top: var(--unit-height, 0px); }
-  .is-flow #flow .portal-action { padding-top: var(--unit-height, 0px); }
   .is-flow #playback-error { z-index: 2; }
   .is-flow .bezel { padding: 0; box-shadow: none; border-radius: 0; }
   .is-flow .bezel .hardware { display: none; }
