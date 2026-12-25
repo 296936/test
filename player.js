@@ -54,14 +54,14 @@ function setupWaveform(audio, cassetteActive, wave) {
     analyser.getByteFrequencyData(spectrum);
     const elapsed = lastTime === undefined ? 100 : now - lastTime;
     lastTime = now;
-    // В окошке 360 × 190 зажигаем до 16 целых сегментов на полосу. На удар
+    // 18 сегментов и 17 зазоров занимают всю высоту SVG (18 × 9 + 17 × 3 = 213). На удар
     // реагируют быстро, опускаются плавно при любой частоте экрана.
     let path = '';
     let tips = '';
     for (let i = 0; i < heights.length; i++) {
       let peak = 0;
       for (let j = bands[i]; j < bands[i + 1]; j++) peak = Math.max(peak, spectrum[j]);
-      const target = 16 * peak / 255;
+      const target = 18 * peak / 255;
       const response = target > heights[i] ? 35 : 145;
       heights[i] += (target - heights[i]) * (1 - Math.exp(-elapsed / response));
       const segments = Math.round(heights[i]);
@@ -91,7 +91,7 @@ function setupWaveform(audio, cassetteActive, wave) {
         node.fftSize = 4096;
         node.minDecibels = -75;
         // Верх шкалы для пиков отдельных полос, без изменения громкости MP3.
-        node.maxDecibels = -27;
+        node.maxDecibels = -30;
         node.smoothingTimeConstant = 0;
         spectrum = new Uint8Array(node.frequencyBinCount);
         // Логарифмическая шкала от басов до верхних частот с учётом частоты дискретизации.

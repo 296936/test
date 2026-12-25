@@ -106,6 +106,8 @@ button:disabled { opacity: .45; cursor: default; }
 #player-settings { border: 1px solid color-mix(in srgb, var(--ink) 65%, #000); }
 .index .track-details, .song-about, .song-lyrics, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
 .player-dock {
+  /* В C и T кассета и сетка Play используют общие пропорции. */
+  --panel-ratio: 960 / 400;
   --tint: color-mix(in srgb, var(--ink) 65%, #000);
   position: sticky;
   z-index: 2;
@@ -133,6 +135,7 @@ button:disabled { opacity: .45; cursor: default; }
 .is-view-g1 .page-layout { min-height: 0; }
 .is-view-g1 .page-layout > :is(main, footer), .is-view-g1 #cassette, .is-view-g1 .photo-backdrop { display: none; }
 .is-view-g1 .page-layout > .player-dock {
+  --panel-ratio: 960 / 218;
   position: fixed;
   inset: 0 0 auto;
   display: flex;
@@ -176,7 +179,7 @@ button:disabled { opacity: .45; cursor: default; }
   position: absolute;
   z-index: 6;
   inset: var(--controls-height) 1px auto;
-  aspect-ratio: 960 / 218;
+  aspect-ratio: var(--panel-ratio);
   display: grid;
   grid-template-rows: repeat(5, minmax(0, 1fr));
   grid-template-columns: minmax(0, 1fr);
@@ -361,7 +364,7 @@ button:disabled { opacity: .45; cursor: default; }
 #details-key { --key-color: var(--ink); }
 .portal {
   position: relative;
-  aspect-ratio: 960 / 218;
+  aspect-ratio: var(--panel-ratio);
   background: #000;
   overflow: hidden;
   isolation: isolate;
