@@ -6,27 +6,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=a17bf815efad">
-  <script src="coll/catalog.js?v=d7342433598c" defer></script>
-  <script src="coll/media.js?v=87898eef8ade" defer></script>
+  <link rel="stylesheet" href="site.css?v=4ff10ada393d">
+  <script src="coll/catalog.js?v=5118a0e0206f" defer></script>
+  <script src="coll/media.js?v=c90a082584c5" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=4ea36382f542" defer></script>
+  <script src="media-cache.js?v=309e3470b4d4" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=9e715060b45e" defer></script>
-  <script src="views.js?v=e39227a59de2" defer></script>
-  <script src="site.js?v=f8c7187483eb" defer></script>
+  <script src="player.js?v=adb0bfaada4e" defer></script>
+  <script src="views.js?v=7f81f8b46f1a" defer></script>
+  <script src="site.js?v=10167049d554" defer></script>
 </head>
 
 <body>
   <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <filter id="hands-tint" color-interpolation-filters="sRGB">
+      <!-- Усиливаем только маску, чтобы светлые участки сохраняли основной цвет. -->
+      <feColorMatrix type="luminanceToAlpha" />
+      <feComponentTransfer result="handMask">
+        <feFuncA type="linear" slope="1.4" />
+      </feComponentTransfer>
+      <feFlood style="flood-color:var(--ink)" />
+      <feComposite in2="handMask" operator="in" />
+    </filter>
     <filter id="emoji-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0" result="gray" />
       <feFlood style="flood-color:var(--ink)" />
       <feBlend in2="gray" mode="multiply" />
       <feComposite in2="SourceAlpha" operator="in" />
     </filter>
-    <!-- Плавная кривая TV. Сохраняем чёрный и белый, усиливаем фактуру в светах. -->
-    <filter id="flow-tones" color-interpolation-filters="sRGB">
+    <!-- Плавная кривая ViewG1. Сохраняем чёрный и белый, усиливаем фактуру в светах. -->
+    <filter id="view-g1-tones" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0" />
       <feComponentTransfer result="tones">
         <feFuncR type="table" tableValues="0 .12 .23 .32 .40 .47 .53 .64 1" />
@@ -34,13 +43,13 @@
         <feFuncB type="table" tableValues="0 .12 .23 .32 .40 .47 .53 .64 1" />
       </feComponentTransfer>
     </filter>
-    <!-- При UseThirdColor плеер добавляет сюда начало flow-tones и подбирает маску для фото. -->
-    <filter id="flow-third" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
-      <feFlood class="flow-ink" result="ink" />
+    <!-- При UseThirdColor плеер добавляет сюда начало view-g1-tones и подбирает маску для фото. -->
+    <filter id="view-g1-third" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feFlood class="view-g1-ink" result="ink" />
       <feBlend in="tones" in2="ink" mode="hard-light" result="base" />
       <!-- Минимум двух проекций выделяет сектор вокруг доминирующего оттенка фото. -->
-      <feColorMatrix id="flow-hue-left" in="SourceGraphic" result="leftHue" />
-      <feColorMatrix id="flow-hue-right" in="SourceGraphic" result="rightHue" />
+      <feColorMatrix id="view-g1-hue-left" in="SourceGraphic" result="leftHue" />
+      <feColorMatrix id="view-g1-hue-right" in="SourceGraphic" result="rightHue" />
       <feBlend in="leftHue" in2="rightHue" mode="darken" />
       <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.4 0 0 0 -.36" />
       <feGaussianBlur stdDeviation=".9" result="hueMask" />
@@ -58,15 +67,15 @@
       </feComponentTransfer>
       <feComposite in2="base" operator="over" />
     </filter>
-    <filter id="flow-letters" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+    <filter id="view-g1-letters" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
       <!-- Тонируем только мягкую кромку. Цвет самих букв задаётся у куплета. -->
-      <feFlood class="flow-ink" result="ink" />
+      <feFlood class="view-g1-ink" result="ink" />
       <feGaussianBlur in="SourceAlpha" stdDeviation="1.65" result="edge" />
       <feComposite in="ink" in2="edge" operator="in" result="tint" />
       <feComposite in="SourceGraphic" in2="tint" operator="over" />
       <feGaussianBlur stdDeviation=".65 .55" />
     </filter>
-    <filter id="flow-screen" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+    <filter id="view-g1-screen" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
       <feGaussianBlur stdDeviation=".9" edgeMode="duplicate" />
     </filter>
   </svg>
@@ -78,82 +87,98 @@
   <div class="page-layout">
     <header class="player-dock">
       <div class="unit">
-        <div class="hardware" aria-hidden="true">
-          <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
-          <i class="grip"></i><i class="grip"></i>
-        </div>
-        <div class="face">
-          <div class="player">
-            <audio id="audio" preload="none"></audio>
-            <div class="player-heading">
-              <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true"
-                title="Закрепить плеер">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M6 2h12v2l-2 1v6l3 3v2h-6v4l-1 2-1-2v-4H5v-2l3-3V5L6 4Z" />
-                </svg>
-              </button>
-              <h1 id="track-title" aria-live="polite"><span class="title-run"><span class="title-text">ALIS TV2</span></span></h1>
-              <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog"
-                aria-controls="player-settings">
-                <svg aria-hidden="true" focusable="false" viewBox="1 0 24 24">
-                  <path fill="currentColor"
-                    d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z" />
-                </svg>
-              </button>
-            </div>
-            <div class="player-controls">
+        <div class="player">
+          <audio id="audio" preload="none"></audio>
+          <div class="player-heading">
+            <button id="transport" type="button" aria-label="Воспроизвести">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path class="start" d="M5 3v18l16-9Z"/>
+                <path class="pause" d="M5 3h5v18H5zM14 3h5v18h-5z"/>
+              </svg>
+            </button>
+            <button id="stop" type="button" title="Стоп" aria-label="Стоп" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16"/>
+              </svg>
+            </button>
+            <button id="next" type="button" title="Next" aria-label="Следующая запись">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 3v18l14-9ZM17 3h4v18h-4z"/>
+              </svg>
+            </button>
+            <button id="track-title" type="button" title="Текст песни" aria-live="polite"><span class="title-run"><span class="title-text">ALIS TV2</span></span></button>
+            <button id="player-pin" type="button" aria-label="Закрепить плеер" aria-pressed="true"
+              title="Закрепить плеер">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M6 2h12v2l-2 1v6l3 3v2h-6v4l-1 2-1-2v-4H5v-2l3-3V5L6 4Z" />
+              </svg>
+            </button>
+            <button id="settings-toggle" type="button" aria-label="Настройки" aria-haspopup="dialog"
+              aria-controls="player-settings">
+              <svg aria-hidden="true" focusable="false" viewBox="1 0 24 24">
+                <path fill="currentColor"
+                  d="M19.14 12.94c.04-.31.05-.62.05-.94s-.01-.63-.05-.94l2.03-1.58-1.92-3.32-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.88 3h-3.84l-.36 3.18a7.3 7.3 0 0 0-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58c-.04.31-.05.62-.05.94s.01.63.05.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.04.7 1.62.94l.36 3.18h3.84l.36-3.18a7.3 7.3 0 0 0 1.62-.94l2.39.96 1.92-3.32-2.03-1.58ZM12.96 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z" />
+              </svg>
+            </button>
+          </div>
+          <div class="player-controls">
+            <div class="player-position">
+              <button id="catalog-key" class="view-key" type="button" title="Каталог" aria-label="Каталог" aria-pressed="true">C</button>
+              <button id="details-key" class="view-key" type="button" aria-label="Детали песни" title="Детали песни" aria-pressed="true">i</button>
               <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция">
+            </div>
+            <button id="text-key" class="view-key" type="button" title="Текст" aria-label="Текст" aria-pressed="false" disabled>T</button>
+            <div class="player-volume">
               <span id="duration">0:00</span>
-              <div class="player-volume">
-                <button id="mute" type="button" aria-label="Без звука" aria-pressed="false">
-                  <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor">
-                    <path
-                      d="M15.6 3.3c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4C15.4 5.9 16 7.4 16 9s-.6 3.1-1.8 4.3c-.4.4-.4 1 0 1.4.2.2.5.3.7.3.3 0 .5-.1.7-.3C17.1 13.2 18 11.2 18 9s-.9-4.2-2.4-5.7" />
-                    <path
-                      d="M11.282 5.282a.91.91 0 0 0 0 1.316c.735.735.995 1.458.995 2.402 0 .936-.425 1.917-.995 2.487a.91.91 0 0 0 0 1.316c.145.145.636.262 1.018.156a.7.7 0 0 0 .298-.156C13.773 11.733 14.13 10.16 14.13 9q.001-.255-.011-.51c-.053-.992-.319-2.005-1.522-3.208a.91.91 0 0 0-1.316 0m-7.495.726H.714C.286 6.008 0 6.31 0 6.76v4.512c0 .452.286.752.714.752h3.072l4.071 3.858c.5.3 1.143 0 1.143-.602V2.752c0-.601-.643-.977-1.143-.601z" />
-                  </svg>
-                </button>
-                <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
-              </div>
+              <button id="mute" type="button" aria-label="Без звука" aria-pressed="false">
+                <svg class="volume-icon" aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="currentColor">
+                  <path
+                    d="M15.6 3.3c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4C15.4 5.9 16 7.4 16 9s-.6 3.1-1.8 4.3c-.4.4-.4 1 0 1.4.2.2.5.3.7.3.3 0 .5-.1.7-.3C17.1 13.2 18 11.2 18 9s-.9-4.2-2.4-5.7" />
+                  <path
+                    d="M11.282 5.282a.91.91 0 0 0 0 1.316c.735.735.995 1.458.995 2.402 0 .936-.425 1.917-.995 2.487a.91.91 0 0 0 0 1.316c.145.145.636.262 1.018.156a.7.7 0 0 0 .298-.156C13.773 11.733 14.13 10.16 14.13 9q.001-.255-.011-.51c-.053-.992-.319-2.005-1.522-3.208a.91.91 0 0 0-1.316 0m-7.495.726H.714C.286 6.008 0 6.31 0 6.76v4.512c0 .452.286.752.714.752h3.072l4.071 3.858c.5.3 1.143 0 1.143-.602V2.752c0-.601-.643-.977-1.143-.601z" />
+                </svg>
+              </button>
+              <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
+              <button id="g1-key" class="view-key" type="button" title="Графика" aria-label="Графика" aria-pressed="false" disabled>G</button>
             </div>
           </div>
-          <div class="portal" id="cass">
-            <div class="tape-window">
-              <div class="cassette">
-                <img src="cassette.jpg?v=24901165849d" alt="">
-                <video src="cassette.mp4?v=bd92cd4e3126" preload="none" muted loop playsinline disablepictureinpicture
-                  aria-hidden="true"></video>
-              </div>
-              <div class="hands" aria-hidden="true">
-                <video data-clips="hands-1.mp4?v=8f7cb57d06ba hands-2.mp4?v=1d3e1ad4d707 hands-3.mp4?v=22767e738799 hands-4.mp4?v=2cd43776a355 hands-5.mp4?v=c7ffda251958" preload="auto" muted
-                  loop playsinline disablepictureinpicture></video>
-              </div>
+        </div>
+        <div class="portal" id="cassette">
+          <div class="tape-window">
+            <div class="cassette">
+              <img src="cassette.jpg?v=24901165849d" alt="">
+              <video src="cassette.mp4?v=a4a0a5aea127" preload="none" muted loop playsinline disablepictureinpicture
+                aria-hidden="true"></video>
             </div>
-            <div class="playback-modes" role="group" aria-label="Воспроизведение" hidden>
-              <button type="button" data-mode="flow" aria-controls="flow" title="Запустить с фоном и титрами" hidden>FLOW</button>
-              <button type="button" data-mode="audio" title="Слушать в каталоге">MP3</button>
-            </div>
-            <button id="portal-action" class="portal-action" type="button" aria-label="Пауза" hidden>
-              <span class="portal-key" aria-hidden="true"></span>
-            </button>
+            <svg class="waveform" viewBox="0 0 960 218" preserveAspectRatio="none" aria-hidden="true">
+              <g transform="translate(296 218)">
+                <path class="bars" />
+                <path class="peaks" />
+              </g>
+            </svg>
+          </div>
+          <button id="portal-action" class="portal-action" type="button" aria-label="Пауза" hidden>
+            <span class="portal-key" aria-hidden="true"></span>
+          </button>
+          <div class="hands" aria-hidden="true">
+            <video data-clips="hands-1.mp4?v=8f7cb57d06ba hands-2.mp4?v=1d3e1ad4d707 hands-3.mp4?v=22767e738799 hands-4.mp4?v=2cd43776a355 hands-5.mp4?v=c7ffda251958" preload="auto" muted
+              loop playsinline disablepictureinpicture></video>
           </div>
         </div>
       </div>
+      <div class="play-panel" hidden>
+        <div class="play-title"><span></span></div>
+        <button id="play" type="button" aria-label="Воспроизвести"></button>
+      </div>
       <div class="tray">
-        <div class="bezel">
-          <div class="hardware" aria-hidden="true">
-            <i class="screw"></i><i class="screw"></i>
-            <i class="grip"></i><i class="grip"></i>
+        <div id="view-g1" inert>
+          <div class="view-g1-frame">
+            <div class="view-g1-photo"><img alt=""></div>
+            <div class="view-g1-print"><div id="view-g1-lyrics"></div></div>
           </div>
-          <div id="flow" inert>
-            <div class="flow-frame">
-              <div class="flow-photo"><img alt=""></div>
-              <div class="flow-print"><div id="tv-lyrics"></div></div>
-            </div>
-            <button type="button" class="portal-action" aria-label="Пауза" hidden>
-              <span class="portal-key" aria-hidden="true"></span>
-            </button>
-          </div>
+          <button type="button" class="portal-action" aria-label="Пауза" hidden>
+            <span class="portal-key" aria-hidden="true"></span>
+          </button>
         </div>
       </div>
       <div id="playback-error" role="status"></div>
@@ -161,6 +186,7 @@
     <main>
       <div class="index" id="index"></div>
     </main>
+    <section id="song-text" class="song-lyrics" tabindex="0" aria-label="Текст песни"></section>
 
     <!-- Образцы коллекции, песни и произвольной вставки из site.cfg. -->
     <template id="collection">
@@ -173,15 +199,11 @@
       <li class="song-entry">
         <div class="song-summary">
           <div class="song-name">
-            <a data-track aria-expanded="false"><span class="track-icon" aria-hidden="true"></span><strong></strong></a><span
-              class="track-details"></span>
+            <a data-track><span class="track-icon" aria-hidden="true"></span><strong></strong></a>
           </div>
           <p class="song-about"></p>
         </div>
       </li>
-    </template>
-    <template id="song-lyrics">
-      <div id="song-text" class="song-lyrics" role="region" aria-label="Текст песни"></div>
     </template>
     <template id="insert">
       <li class="braces-text"></li>
@@ -209,25 +231,17 @@
           <a href="#" data-scale="150" title="150%">x5</a>
         </div>
       </div>
-      <label class="check-setting">
-        <input id="settings-use-skins" type="checkbox" checked>
-        Использовать скины
+      <label class="check-setting" title="WidthFitMode">
+        <input id="view-g1-width-fit" type="checkbox" checked>
+        G1 · Подгонять строки по ширине
       </label>
       <label class="check-setting">
-        <input id="flow-invert" type="checkbox">
+        <input id="view-g1-invert" type="checkbox">
         Инверсия фона экрана
       </label>
       <label class="check-setting">
-        <input id="flow-color" type="checkbox">
+        <input id="view-g1-color" type="checkbox">
         Исходные цвета фото
-      </label>
-      <label class="check-setting">
-        <input id="settings-auto-tv" type="checkbox">
-        Автоматически раскрывать и сворачивать экран
-      </label>
-      <label class="check-setting">
-        <input id="settings-show-about" type="checkbox" checked>
-        Показывать описания
       </label>
       <label class="check-setting">
         <input id="settings-show-background" type="checkbox" checked>

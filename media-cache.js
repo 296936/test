@@ -164,10 +164,10 @@ window.tv2Cache = (() => {
   }
 
   function pictures(song) {
-    return [...(song?.flow || []), song?.emojiSrc];
+    return [...(song?.viewG1 || []), song?.emojiSrc];
   }
 
-  // Фоновая очередь не влияет на выбор фото TV.
+  // Фоновая очередь не влияет на выбор фото ViewG1.
   function prepare(track, next) {
     if (clearing || !track || (background?.track === track && background.next === next)) return;
     stopBackground();
@@ -262,7 +262,7 @@ window.tv2Cache = (() => {
       record(data.key, true);
       render();
     });
-    await navigator.serviceWorker.register('./sw.js?v=e6ac8a8c2a8d', {updateViaCache: 'none'});
+    await navigator.serviceWorker.register('./sw.js?v=ad69ce8cb2c5', {updateViaCache: 'none'});
     try {
       channel = new BroadcastChannel(name);
       channel.onmessage = ({data}) => {

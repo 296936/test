@@ -23,11 +23,12 @@
   const surface = document.querySelector('main');
   const photo = chooseBackground(catalog.header.photos);
   const pagePhoto = document.getElementById('page-photo');
-  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, (id, newTrack) => {
-    if (newTrack) recolor();
-    // При автопереходе открываем новую запись, а при паузе не меняем выбор читателя.
+  const player = createPlayer(tracks, [...unique], catalog.header, projectTrack, (id, reselect = false) => {
+    if (!reselect) recolor();
+    // Стоп возвращает выбор к записи плеера без смены палитры.
     const rows = links.get(id);
-    if (rows && !rows.some(link => link.getAttribute('aria-expanded') === 'true')) selectRow(rows[0]);
+    const active = rows?.find(link => link.closest('.is-selected'));
+    if (rows && (reselect || !active)) selectRow(active ?? rows[0], reselect);
   });
   const recolor = setupPlayerSettings(() => {
     if (!photo || pagePhoto.hasAttribute('src')) return;

@@ -51,17 +51,21 @@ function songRow(song, track, template, first) {
     }
   } else icon.remove();
 
-  // A prefix before %Title% and details after it both stay outside the link.
-  const parts = trackTitleParts(template, {...track, song});
-  const at = parts.findIndex(part => part.isTitle);
-  const details = row.querySelector('.track-details');
-  if (at > 0) {
-    const prefix = details.cloneNode(false);
-    prefix.textContent = parts.slice(0, at).map(part => part.text).join('');
-    link.before(prefix);
+  // Переключаем только Details. Остальные поля шаблона сохраняем в обоих режимах.
+  function addFields(record, mode) {
+    const parts = trackTitleParts(template, {...track, song: record});
+    const at = parts.findIndex(part => part.isTitle);
+    const before = at > 0 ? parts.slice(0, at).map(part => part.text).join('') : '';
+    const after = parts.slice(at + 1).map(part => part.text).join('');
+    if (before) link.before(element('span', before, 'track-details' + mode));
+    if (after) link.after(element('span', after, 'track-details' + mode));
   }
-  details.textContent = parts.slice(at + 1).map(part => part.text).join('');
-  if (!details.textContent) details.remove();
+  // У каждого MP3 релиза свой RecLev. Добавляем его только в подпись каталога.
+  const details = [song.details, track.recLev].filter(Boolean).join(', ');
+  if (details && /%Details%/i.test(template)) {
+    addFields({...song, details}, ' without-about');
+    addFields({...song, details: ''}, ' with-about');
+  } else addFields(song, '');
   const about = row.querySelector('.song-about');
   if (first && song.about) about.textContent = song.about;
   else about.remove();
@@ -69,56 +73,47 @@ function songRow(song, track, template, first) {
 }
 
 function setupSongPanel(output, tracks, player) {
-  const text = cloneBlock('song-lyrics');
-  const paragraphs = text.getElementsByTagName('p');
+  const text = document.getElementById('song-text');
   const audio = document.getElementById('audio');
   const dock = document.querySelector('.player-dock');
   let selected, currentVerse;
+  let textId = null;
   let starts = [];
-  let pendingHeading = false;
+  let paragraphs = [];
 
   function revealSong() {
     if (!selected || !output.offsetHeight) return;
-    // Учитываем и частично убранную вверх панель при откреплённом плеере.
+    const row = selected.closest('.song-summary').getBoundingClientRect();
     const top = dock.getBoundingClientRect().bottom + 10;
-    if (pendingHeading) {
-      pendingHeading = false;
-      const heading = selected.closest('.song-summary').getBoundingClientRect();
-      window.scrollBy({top: heading.top - top, behavior: 'instant'});
+    if (row.top < top || row.bottom > window.innerHeight) {
+      window.scrollBy({top: row.top - top, behavior: 'instant'});
     }
-    if (!currentVerse) return;
-    const verse = currentVerse.getBoundingClientRect();
-    const bottom = window.innerHeight - 10;
-    if (verse.top >= top && verse.bottom <= bottom) return;
-    // Большой куплет начинаем сразу под плеером, короткий оставляем ближе к центру.
-    const space = Math.max(0, bottom - top - verse.height);
-    window.scrollBy({
-      top: verse.top - top - space / 3,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
   }
-  // В FLOW каталог скрыт. Возвращаясь, показываем актуальный куплет и новую песню.
-  let hidden = false;
-  new ResizeObserver(([entry]) => {
-    const wasHidden = hidden;
-    hidden = !entry.contentRect.height;
-    if (wasHidden && !hidden) revealSong();
-  }).observe(output);
 
+  // Текст можно читать независимо от звучащей песни. Следим только за её куплетами.
   function syncVerse() {
-    // Открытая карточка может отличаться от записи в плеере.
-    const playing = selected?.hasAttribute('aria-current') && !audio.paused && !audio.ended && !audio.error;
+    if (!textId) return;
+    const playing = player.isCurrent(textId) && !audio.paused && !audio.ended && !audio.error;
     const index = playing ? starts.findLastIndex(time => time <= audio.currentTime) : -1;
     const verse = paragraphs[index];
     if (verse === currentVerse) return;
     currentVerse?.classList.remove('is-current');
     currentVerse = verse;
-    currentVerse?.classList.add('is-current');
-    if (currentVerse) revealSong();
+    if (!verse) return;
+    verse.classList.add('is-current');
+    // Верх видимой части страницы зависит от положения закреплённой кассеты.
+    const top = dock.getBoundingClientRect().bottom + 10;
+    const bottom = window.innerHeight - 10;
+    const rect = verse.getBoundingClientRect();
+    if (rect.top < top || rect.bottom > bottom) {
+      window.scrollBy({top: rect.top - top - Math.max(0, bottom - top - rect.height) / 3,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    }
   }
   function updateTiming() {
-    const song = tracks.get(selected?.dataset.track)?.song;
-    starts = verseStarts(song?.mp3Lyrics ?? song, audio.duration);
+    if (!textId) return;
+    const song = tracks.get(textId).song;
+    starts = verseStarts(song?.cardLyrics ?? song, audio.duration);
     syncVerse();
   }
   audio.addEventListener('durationchange', updateTiming);
@@ -127,61 +122,67 @@ function setupSongPanel(output, tracks, player) {
   }
 
   function showLyrics(song) {
+    currentVerse = undefined;
     text.replaceChildren();
-    const lyrics = song.mp3Lyrics ?? song;
-    if (!lyrics.verses?.length) {
-      text.textContent = song.details || 'Текст отсутствует.';
-      return;
-    }
-    for (const verse of lyrics.verses) {
+    const lyrics = song.cardLyrics ?? song;
+    const verseTexts = lyrics.verses.map(verse => {
       // В редакторской версии уже расставлены знаки препинания.
-      if (song.mp3Lyrics) {
-        text.append(element('p', verse.replaceAll('\n', ' ')));
-        continue;
-      }
-      const paragraph = verse.replace(/(^|[.!?…])([^\p{L}\d]*)(\p{L})/gmu,
+      if (song.cardLyrics) return verse.replaceAll('\n', ' ');
+      return verse.replace(/(^|[.!?…])([^\p{L}\d]*)(\p{L})/gmu,
         (_, stop, prefix, letter) => stop + prefix + letter.toUpperCase())
         .replace(/([^.!?…])\n/g, '$1. ').replaceAll('\n', ' ')
         .replace(/[.…]+$/, '') + '…';
-      text.append(element('p', paragraph));
-    }
+    });
+    verseTexts.forEach((paragraph, index) => {
+      const p = element('p', paragraph);
+      p.dataset.verse = index;
+      p.tabIndex = 0;
+      p.setAttribute('role', 'button');
+      p.title = 'Воспроизвести с этого куплета';
+      text.append(p);
+    });
     insertVerseBreaks(text, lyrics);
     if (lyrics.year) text.append(element('p', lyrics.year));
+    paragraphs = text.querySelectorAll('[data-verse]');
   }
 
-  function select(link) {
+  function playVerse(event) {
+    const p = event.target.closest('[data-verse]');
+    if (!p || (event.type === 'keydown' && !['Enter', ' '].includes(event.key))) return;
+    if (event.type === 'click' && !window.getSelection().isCollapsed) return;
+    event.preventDefault();
+    player.playVerse(textId, Number(p.dataset.verse));
+  }
+  text.addEventListener('click', playVerse);
+  text.addEventListener('keydown', playVerse);
+
+  function select(link, reselect = false) {
     if (link !== selected) {
-      selected?.setAttribute('aria-expanded', 'false');
       selected?.closest('.song-entry').classList.remove('is-selected');
       selected = link;
-      selected.setAttribute('aria-expanded', 'true');
-      const entry = link.closest('.song-entry');
-      entry.classList.add('is-selected');
-      const {song} = tracks.get(link.dataset.track);
-      pendingHeading = true;
-      entry.append(text);
-      showLyrics(song);
+      link.closest('.song-entry').classList.add('is-selected');
       player.cue(link.dataset.track);
-      updateTiming();
     }
-    if (pendingHeading) revealSong();
+    if (reselect && textId) window.scrollTo({top: 0, behavior: 'instant'});
+    revealSong();
   }
+
+  dock.addEventListener('screenchange', ({detail: {page, id}}) => {
+    textId = page === 'T2' ? id : null;
+    if (textId) {
+      showLyrics(tracks.get(textId).song);
+      window.scrollTo({top: 0, behavior: 'instant'});
+      updateTiming();
+    } else if (page === 'catalog') revealSong();
+  });
   output.addEventListener('click', event => {
     const row = event.target.closest('.song-summary');
     if (!row || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     const link = row.querySelector('[data-track]');
-    if (link === selected) {
-      // Сворачиваем карточку, сохраняя позицию и состояние плеера.
-      link.setAttribute('aria-expanded', 'false');
-      row.closest('.song-entry').classList.remove('is-selected');
-      text.remove();
-      selected = null;
-      player.cue(null);
-      updateTiming();
-    } else {
-      select(link);
-    }
+    select(link);
+    // Значок, описание и поля только выбирают песню. Название открывает текст.
+    if (event.target === link || event.target.closest('strong')) player.openText();
   });
   return select;
 }
