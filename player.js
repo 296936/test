@@ -181,7 +181,7 @@ function setupHands(audio, soundActive, overlays, wave, cassette) {
     const elapsed = audio.currentTime - start;
     if (elapsed < 0 || video.error) return;
     if (Number.isFinite(video.duration) && video.duration > 0) {
-      const position = elapsed % video.duration;
+      const position = (elapsed * video.playbackRate) % video.duration;
       if (!video.seeking && Math.abs(video.currentTime - position) > .3) video.currentTime = position;
     }
     if (video.paused) {
@@ -450,13 +450,12 @@ function setupPlayerModes(audio, soundActive, header, setCassetteVisible) {
 }
 
 function setupPortal(audio, header, onModeChange) {
-  const {cassetteSpeed = 0.5, overlays} = header;
+  const {cassetteSpeed = 1, handsSpeed = 1, overlays} = header;
   const cassette = document.querySelector('.portal .cassette');
   const wave = document.querySelector('.portal .waveform');
   const reels = cassette.querySelector('video');
   let cassetteVisible = true;
-  reels.defaultPlaybackRate = cassetteSpeed;
-  reels.playbackRate = cassetteSpeed;
+  const handsVideo = document.querySelector('.portal .hands video');
 
   function showStill() {
     waveform.stop();
@@ -506,6 +505,8 @@ function setupPortal(audio, header, onModeChange) {
     showTrack(track, stopped = false) {
       showStill();
       resetHands();
+      reels.defaultPlaybackRate = reels.playbackRate = track.song?.cassetteSpeed ?? cassetteSpeed;
+      handsVideo.defaultPlaybackRate = handsVideo.playbackRate = track.song?.handsSpeed ?? handsSpeed;
       modes.select(track.song, stopped);
     },
     toggleView: modes.toggleView,

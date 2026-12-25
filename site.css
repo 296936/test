@@ -14,31 +14,31 @@
   --accent: #ffd454;
 
   /* T2. Текст песни. Размер относительно шрифта страницы, высота строки и интервал между буквами. */
-  --card-font-size: .984rem;
-  --card-line-height: 1.0;
-  --card-letter-spacing: -.05em;
+  --tfont-size: .984rem;
+  --tline-height: 1.0;
+  --tletter-spacing: -.1em;
   /* Отступ перед текстом и промежуток между куплетами. 1lh — одна строка песни. */
-  --card-top-gap: 1lh;
-  --card-verse-gap: 1lh;
+  --ttop-gap: 1lh;
+  --tverse-gap: 1lh;
   /* Отступы сверху и снизу строки * * * в тексте песни. */
-  --card-stars-margins: .5lh;
+  --tstars-margins: .5lh;
 
   /* Каталог. Описание About. Размер, высота строки и отступ от названия. */
-  --catalog-about-font-size: .984rem;
-  --catalog-about-line-height: .85;
-  --catalog-about-gap: .05em;
+  --cabout-font-size: .984rem;
+  --cabout-line-height: .85;
+  --cabout-gap: .05em;
 
   /* ViewG1. Размер титров относительно шрифта страницы, высота строки и интервал между буквами. */
-  --view-g1-font-size: 1.7rem;
-  --view-g1-line-height: 1.12;
-  --view-g1-letter-spacing: .1ch;
+  --g-font-size: 1.7rem;
+  --g-line-height: 1.12;
+  --g-letter-spacing: .1ch;
   /* Промежуток между куплетами. 1lh — одна строка титров. */
-  --view-g1-verse-gap: 1lh;
+  --g-verse-gap: 1lh;
   /* Отступы сверху и снизу строки * * * в титрах. */
-  --view-g1-stars-margins: .5lh;
+  --g-stars-margins: .5lh;
 
   /* ViewG1. Насыщенность полутонов фото и кромки букв от 0% до 100%. */
-  --view-g1-photo-color: 100%;
+  --g-photo-color: 100%;
   color-scheme: dark;
   background: #000;
   color: var(--ink);
@@ -107,7 +107,7 @@ button:disabled { opacity: .45; cursor: default; }
 .index .track-details, .song-about, .song-lyrics, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
 .player-dock {
   /* В C и T кассета и сетка Play используют общие пропорции. */
-  --panel-ratio: 960 / 400;
+  --panel-ratio: 960 / 360;
   --tint: color-mix(in srgb, var(--ink) 65%, #000);
   position: sticky;
   z-index: 2;
@@ -391,7 +391,7 @@ button:disabled { opacity: .45; cursor: default; }
   isolation: isolate;
   height: 100%;
   container-type: inline-size;
-  background: var(--view-g1-ink);
+  background: var(--g-ink);
 }
 /* Общий растр поверх изображения и графика, под руками и кнопками плеера. */
 #view-g1::before, .tape-window::after {
@@ -477,13 +477,13 @@ button:disabled { opacity: .45; cursor: default; }
 
 :root {
   /* Средний тон берёт оттенок страницы. При сером --ink шкала остаётся серой. */
-  --view-g1-tone: var(--ink);
-  --view-g1-ink: color-mix(in srgb, var(--view-g1-tone) var(--view-g1-photo-color), #808080);
+  --g-tone: var(--ink);
+  --g-ink: color-mix(in srgb, var(--g-tone) var(--g-photo-color), #808080);
 }
 @supports (color: hsl(from red h s l)) {
-  :root { --view-g1-tone: hsl(from var(--ink) h min(100, s * 2.3) max(31, 50 - s)); }
+  :root { --g-tone: hsl(from var(--ink) h min(100, s * 2.3) max(31, 50 - s)); }
 }
-.view-g1-ink { flood-color: var(--view-g1-ink); }
+.view-g1-ink { flood-color: var(--g-ink); }
 /* Сначала совмещаем фото и титры. Размываем весь кадр один раз под растром. */
 .view-g1-frame {
   position: absolute;
@@ -498,7 +498,7 @@ button:disabled { opacity: .45; cursor: default; }
   overflow: hidden;
   isolation: isolate;
 }
-.view-g1-photo { background: var(--view-g1-ink); }
+.view-g1-photo { background: var(--g-ink); }
 .is-inverted .view-g1-photo { filter: invert(1); }
 .view-g1-photo img:not([hidden]) {
   display: block;
@@ -522,7 +522,7 @@ button:disabled { opacity: .45; cursor: default; }
   /* Линии задаются от верхнего края задника. Маска остаётся на границах зоны. */
   inset: var(--tit-up, 0%) 0 calc(100% - var(--tit-down, 100%));
   overflow: hidden;
-  font: 400 min(var(--view-g1-font-size), 7.5cqw)/var(--view-g1-line-height) PRINTF, monospace;
+  font: 400 min(var(--g-font-size), 7.5cqw)/var(--g-line-height) PRINTF, monospace;
   /* Маска неподвижна, под ней движутся только титры. */
   --fade: min(1lh, 18%);
   --edges: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
@@ -540,7 +540,7 @@ button:disabled { opacity: .45; cursor: default; }
   text-align: center;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  letter-spacing: var(--view-g1-letter-spacing);
+  letter-spacing: var(--g-letter-spacing);
   color: var(--ink);
   -webkit-text-stroke: .26em #040104;
   paint-order: stroke fill;
@@ -549,15 +549,15 @@ button:disabled { opacity: .45; cursor: default; }
 }
 #view-g1-lyrics p { margin: 0; }
 .verse-break { text-align: center; font-style: normal; white-space: pre; }
-#view-g1-lyrics .verse-break { padding-block: var(--view-g1-stars-margins); }
-#view-g1-lyrics p + p, #view-g1-lyrics p + .song-year { padding-top: var(--view-g1-verse-gap); }
+#view-g1-lyrics .verse-break { padding-block: var(--g-stars-margins); }
+#view-g1-lyrics p + p, #view-g1-lyrics p + .song-year { padding-top: var(--g-verse-gap); }
 #view-g1-lyrics span { display: block; }
 /* WidthFitMode. Измеряем каждую строку PRINTF с её интервалами и обводкой. */
 #view-g1-lyrics.width-fit p > span {
   width: max-content;
   margin-inline: auto;
   white-space: nowrap;
-  letter-spacing: var(--view-g1-letter-spacing);
+  letter-spacing: var(--g-letter-spacing);
   -webkit-text-stroke-width: .26em;
 }
 .cassette, .cassette img, .cassette video, .hands, .hands video, .waveform {
@@ -721,24 +721,24 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 .song-name:has(> .track-details) > a { line-height: 1.35; }
 .index .track-details { font-size: .82em; font-weight: normal; line-height: 1.15; }
 .song-about {
-  font-size: var(--catalog-about-font-size);
-  margin: var(--catalog-about-gap) 0 0;
-  line-height: var(--catalog-about-line-height);
+  font-size: var(--cabout-font-size);
+  margin: var(--cabout-gap) 0 0;
+  line-height: var(--cabout-line-height);
   white-space: pre-line;
 }
 .song-lyrics {
   contain: inline-size;
-  padding: var(--card-top-gap) .45em .65em;
+  padding: var(--ttop-gap) .45em .65em;
   text-align: left;
-  font-size: var(--card-font-size);
+  font-size: var(--tfont-size);
   font-weight: normal;
-  letter-spacing: var(--card-letter-spacing);
-  line-height: var(--card-line-height);
+  letter-spacing: var(--tletter-spacing);
+  line-height: var(--tline-height);
   overflow-wrap: anywhere;
 }
 .song-lyrics p { margin: 0; font-style: italic; }
-.song-lyrics p + p { margin-block-start: var(--card-verse-gap); }
-.song-lyrics .verse-break { padding-block: var(--card-stars-margins); }
+.song-lyrics p + p { margin-block-start: var(--tverse-gap); }
+.song-lyrics .verse-break { padding-block: var(--tstars-margins); }
 .song-lyrics [data-verse] { cursor: pointer; }
 .song-lyrics .is-current { color: var(--accent); }
 footer {
