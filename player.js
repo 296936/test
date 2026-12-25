@@ -669,9 +669,13 @@ function createPlayer(tracks, queue, header, output, revealTrack) {
       if (returning) window.scrollTo({top: indexScrollY, behavior: 'instant'});
       dock.dispatchEvent(new CustomEvent('screenchange', {detail: {page, id}}));
     }
-    transport.classList.toggle('is-playing', playing);
+    const paused = audio.paused && !audio.ended && !audio.error && current !== null && startedTrack === current;
+    const resumeHere = paused && id === current;
+    play.classList.toggle('show-pause', resumeHere);
+    play.setAttribute('aria-label', resumeHere ? 'Продолжить' : 'Воспроизвести');
+    transport.classList.toggle('show-pause', playing || resumeHere);
     stop.disabled = !current;
-    transport.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
+    transport.setAttribute('aria-label', playing ? 'Пауза' : play.getAttribute('aria-label'));
   }
   function project() {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -706,6 +710,7 @@ function createPlayer(tracks, queue, header, output, revealTrack) {
       reservedNext = undefined;
       pendingVerse = undefined;
       current = id;
+      startedTrack = null;
       showTrack(track);
       audio.src = track.src;
       error.textContent = '';
@@ -784,6 +789,7 @@ function createPlayer(tracks, queue, header, output, revealTrack) {
     if (!current) return;
     // Останавливаем запись плеера, даже если в каталоге читают другую песню.
     audio.pause();
+    startedTrack = null;
     pendingVerse = undefined;
     window.tv2Cache?.stopBackground();
     if (audio.error) audio.load();

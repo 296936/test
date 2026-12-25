@@ -14,19 +14,19 @@
   --accent: #ffd454;
 
   /* T2. Текст песни. Размер относительно шрифта страницы, высота строки и интервал между буквами. */
-  --tfont-size: .984rem;
-  --tline-height: 1.0;
-  --tletter-spacing: -.1em;
+  --t-font-size: .984rem;
+  --t-line-height: 1.0;
+  --t-letter-spacing: -.1em;
   /* Отступ перед текстом и промежуток между куплетами. 1lh — одна строка песни. */
-  --ttop-gap: 1lh;
-  --tverse-gap: 1lh;
+  --t-top-gap: 1lh;
+  --t-verse-gap: 1lh;
   /* Отступы сверху и снизу строки * * * в тексте песни. */
-  --tstars-margins: .5lh;
+  --t-stars-margins: .5lh;
 
   /* Каталог. Описание About. Размер, высота строки и отступ от названия. */
-  --cabout-font-size: .984rem;
-  --cabout-line-height: .85;
-  --cabout-gap: .05em;
+  --c-about-font-size: .984rem;
+  --c-about-line-height: .85;
+  --c-about-gap: .05em;
 
   /* ViewG1. Размер титров относительно шрифта страницы, высота строки и интервал между буквами. */
   --g-font-size: 1.7rem;
@@ -106,7 +106,7 @@ button:disabled { opacity: .45; cursor: default; }
 #player-settings { border: 1px solid color-mix(in srgb, var(--ink) 65%, #000); }
 .index .track-details, .song-about, .song-lyrics, footer { color: color-mix(in srgb, var(--ink) 65%, #000); }
 .player-dock {
-  /* В C и T кассета и сетка Play используют общие пропорции. */
+  /* В C и T кассета и панель Play используют общие пропорции. */
   --panel-ratio: 960 / 360;
   --tint: color-mix(in srgb, var(--ink) 65%, #000);
   position: sticky;
@@ -135,7 +135,6 @@ button:disabled { opacity: .45; cursor: default; }
 .is-view-g1 .page-layout { min-height: 0; }
 .is-view-g1 .page-layout > :is(main, footer), .is-view-g1 #cassette, .is-view-g1 .photo-backdrop { display: none; }
 .is-view-g1 .page-layout > .player-dock {
-  --panel-ratio: 960 / 218;
   position: fixed;
   inset: 0 0 auto;
   display: flex;
@@ -157,7 +156,7 @@ button:disabled { opacity: .45; cursor: default; }
 .unit button:enabled:hover { filter: brightness(1.25); }
 .unit button:active { translate: 0 1px; }
 .player-heading svg { width: 90%; height: 90%; }
-#transport.is-playing .start, #transport:not(.is-playing) .pause { display: none; }
+#transport.show-pause .start, #transport:not(.show-pause) .pause { display: none; }
 #player-pin[aria-pressed="false"] svg { opacity: .6; transform: rotate(35deg); }
 #track-title {
   font: inherit;
@@ -174,20 +173,32 @@ button:disabled { opacity: .45; cursor: default; }
 .title-run { position: relative; top: 3px; }
 .is-scrolling .title-run { display: inline-flex; vertical-align: top; }
 .is-scrolling .title-text { flex: none; padding-inline-end: 1ch; }
-/* Пять равных строк в пределах окна кассеты. Вторая и четвёртая заняты. */
+.play-panel, .view-switch {
+  --mode-height: calc(.75 * clamp(28px, 6cqw, 32px));
+}
+.play-panel, .portal-key { --play-font: clamp(18px, 4.8cqw, 22px); }
+.play-panel {
+  --play-y: 70%;
+  --title-start: calc(2px + var(--mode-height));
+}
+.is-view-g1 .play-panel {
+  --play-y: calc(50dvh - var(--controls-height));
+  /* В G переключатели уже входят в высоту панели управления. */
+  --title-start: -4px;
+}
 .play-panel:not([hidden]) {
   position: absolute;
   z-index: 6;
   inset: var(--controls-height) 1px auto;
   aspect-ratio: var(--panel-ratio);
-  display: grid;
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
   pointer-events: none;
 }
 .play-title {
-  grid-row: 2;
+  /* Середина между нижним краем C–T–G и верхним краем Play. */
+  position: absolute;
+  top: calc((var(--title-start) + var(--play-y) - .9 * var(--play-font)) / 2);
+  translate: 0 -50%;
+  left: 1.5%;
   width: 97%;
   display: flex;
   justify-content: center;
@@ -205,7 +216,10 @@ button:disabled { opacity: .45; cursor: default; }
 }
 .play-title span { flex: none; white-space: nowrap; }
 #play {
-  grid-row: 4;
+  position: absolute;
+  top: var(--play-y);
+  left: 50%;
+  translate: -50% -50%;
   pointer-events: auto;
   padding: 0;
   color: #000;
@@ -217,7 +231,7 @@ button:disabled { opacity: .45; cursor: default; }
   filter: brightness(1.2) drop-shadow(0 0 .25em var(--accent));
 }
 #play, .portal-key {
-  font: clamp(18px, 4.8cqw, 22px)/1 Fairfax, monospace;
+  font: var(--play-font)/1 Fairfax, monospace;
   width: 2.55em;
   height: 1.8em;
   border-radius: .35em;
@@ -227,14 +241,14 @@ button:disabled { opacity: .45; cursor: default; }
   background: linear-gradient(160deg, color-mix(in srgb, var(--key-color) 60%, white), var(--key-color) 60%);
   box-shadow: inset 1px 2px 2px #fffa, inset -2px -3px 4px #0009, 0 2px 4px #000;
 }
-#play::before {
+#play:not(.show-pause)::before {
   content: "";
   width: .8em;
   aspect-ratio: .85;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-/* Равные половины удерживают T по центру и при скрытой кнопке i. */
+/* Равные половины для позиции и громкости. */
 .player-position, .player-volume {
   display: flex;
   flex: 1 1 0;
@@ -313,11 +327,17 @@ button:disabled { opacity: .45; cursor: default; }
   z-index: 2;
   flex: none;
   padding: 1px;
-  box-shadow: inset 0 0 0 1px var(--tint);
   overflow: hidden;
 }
-.is-view-g1 .unit { box-shadow: none; }
-.player { padding-inline: .5cqw; }
+.unit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border: 1px solid var(--tint);
+  pointer-events: none;
+}
+.player { position: relative; display: flow-root; padding-inline: .5cqw; }
 .player-heading, .player-controls, .player button:where(:not([hidden], #track-title)) {
   display: flex;
   align-items: center;
@@ -327,6 +347,22 @@ button:disabled { opacity: .45; cursor: default; }
   gap: 2px;
 }
 .player-controls { gap: clamp(3px, 1cqw, 7px); margin-block: 2px; }
+.view-switch {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 1px 5px;
+  pointer-events: none;
+}
+:root:not(.is-view-g1) .view-switch {
+  position: absolute;
+  z-index: 7;
+  inset: 100% .5cqw auto;
+}
+.view-switch .view-key {
+  pointer-events: auto;
+  width: calc(2 * var(--key-size));
+  height: var(--mode-height);
+}
 #track-title {
   display: block;
   line-height: var(--key-size);
@@ -585,6 +621,10 @@ button:disabled { opacity: .45; cursor: default; }
   width: calc(100% / .75);
 }
 .waveform {
+  /* В кадре 960 × 218 верхние 30 пикселей занимает рамка кассеты. */
+  top: auto;
+  height: calc(100% * 188 / 218);
+  overflow: hidden;
   fill: none;
   stroke: var(--ink);
   stroke-width: 14;
@@ -606,13 +646,13 @@ button:disabled { opacity: .45; cursor: default; }
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-/* Пауза на месте Play, посередине четвёртой строки. */
+/* Пауза на месте Play. */
 .portal-action .portal-key {
   position: absolute;
   top: 70%;
   translate: 0 -50%;
 }
-#view-g1 .portal-key { top: calc((var(--strip-width) - 2px) * 218 / 960 * .7); }
+#view-g1 .portal-key { top: calc(50dvh - var(--unit-height)); }
 .portal-action:focus-visible { outline-offset: -2px; }
 .portal-key {
   color: var(--accent);
@@ -622,7 +662,7 @@ button:disabled { opacity: .45; cursor: default; }
   transition: opacity 140ms ease;
   pointer-events: none;
 }
-.portal-key::before {
+.portal-key::before, #play.show-pause::before {
   content: "";
   width: 31%;
   aspect-ratio: 1;
@@ -721,24 +761,24 @@ main { flex: 1; container-type: inline-size; padding: 1.5em 0 1em; }
 .song-name:has(> .track-details) > a { line-height: 1.35; }
 .index .track-details { font-size: .82em; font-weight: normal; line-height: 1.15; }
 .song-about {
-  font-size: var(--cabout-font-size);
-  margin: var(--cabout-gap) 0 0;
-  line-height: var(--cabout-line-height);
+  font-size: var(--c-about-font-size);
+  margin: var(--c-about-gap) 0 0;
+  line-height: var(--c-about-line-height);
   white-space: pre-line;
 }
 .song-lyrics {
   contain: inline-size;
-  padding: var(--ttop-gap) .45em .65em;
+  padding: var(--t-top-gap) .45em .65em;
   text-align: left;
-  font-size: var(--tfont-size);
+  font-size: var(--t-font-size);
   font-weight: normal;
-  letter-spacing: var(--tletter-spacing);
-  line-height: var(--tline-height);
+  letter-spacing: var(--t-letter-spacing);
+  line-height: var(--t-line-height);
   overflow-wrap: anywhere;
 }
 .song-lyrics p { margin: 0; font-style: italic; }
-.song-lyrics p + p { margin-block-start: var(--tverse-gap); }
-.song-lyrics .verse-break { padding-block: var(--tstars-margins); }
+.song-lyrics p + p { margin-block-start: var(--t-verse-gap); }
+.song-lyrics .verse-break { padding-block: var(--t-stars-margins); }
 .song-lyrics [data-verse] { cursor: pointer; }
 .song-lyrics .is-current { color: var(--accent); }
 footer {
@@ -755,7 +795,7 @@ footer > p { margin-block: 0; }
   .page-layout > :not(footer), .is-view-g1 .page-layout > .player-dock { width: 100%; }
 }
 @media (orientation: landscape) {
-  #view-g1 .portal-key { margin-top: var(--unit-height); }
+  #view-g1 .portal-key { top: 50dvh; }
   /* Фото заполняет всё окно за компактной панелью. Титры уходят у её нижней границы. */
   .is-view-g1 .tray {
     position: absolute;
