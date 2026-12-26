@@ -6,14 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Алексей ALIS Лисицев. Авторские песни</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="site.css?v=ae9624a75e19">
-  <script src="coll/catalog.js?v=9dc68ebda4a1" defer></script>
-  <script src="coll/media.js?v=c90a082584c5" defer></script>
+  <link rel="stylesheet" href="site.css?v=b7a20c3b8a0d">
+  <script src="coll/catalog.js?v=73238fcf8bf2" defer></script>
+  <script src="coll/media.js?v=93d4e0ffb8b8" defer></script>
   <script src="media-store.js?v=121e435225dd" defer></script>
-  <script src="media-cache.js?v=309e3470b4d4" defer></script>
+  <script src="media-cache.js?v=d451ebf86677" defer></script>
   <script src="palette.js?v=7e5196e10370" defer></script>
-  <script src="player.js?v=54b7722a0f19" defer></script>
-  <script src="views.js?v=7f81f8b46f1a" defer></script>
+  <script src="player.js?v=2de1298f1a76" defer></script>
+  <script src="views.js?v=dc7f69d4edfe" defer></script>
   <script src="site.js?v=10167049d554" defer></script>
 </head>
 
@@ -86,6 +86,11 @@
   </div>
   <div class="page-layout">
     <header class="player-dock">
+      <div class="view-switch" role="group" aria-label="Экран">
+        <button id="catalog-key" class="view-key" type="button" aria-pressed="true"><span>Каталог</span></button>
+        <button id="text-key" class="view-key" type="button" aria-pressed="false" disabled><span>Текст</span></button>
+        <button id="g1-key" class="view-key" type="button" aria-pressed="false" disabled><span>Графика</span></button>
+      </div>
       <div class="unit">
         <div class="player">
           <audio id="audio" preload="none"></audio>
@@ -138,11 +143,6 @@
               </button>
               <input id="volume" type="range" min="0" max="1" value="1" step="0.01" aria-label="Громкость">
             </div>
-          </div>
-          <div class="view-switch" role="group" aria-label="Экран">
-            <button id="catalog-key" class="view-key" type="button" title="Каталог" aria-label="Каталог" aria-pressed="true">C</button>
-            <button id="text-key" class="view-key" type="button" title="Текст" aria-label="Текст" aria-pressed="false" disabled>T</button>
-            <button id="g1-key" class="view-key" type="button" title="Графика" aria-label="Графика" aria-pressed="false" disabled>G</button>
           </div>
         </div>
         <div class="portal" id="cassette">
@@ -201,9 +201,8 @@
       <li class="song-entry">
         <div class="song-summary">
           <div class="song-name">
-            <a data-track><span class="track-icon" aria-hidden="true"></span><strong></strong></a>
+            <a data-track><span class="track-icon" aria-hidden="true"></span></a>
           </div>
-          <p class="song-about"></p>
         </div>
       </li>
     </template>
@@ -233,10 +232,6 @@
           <a href="#" data-scale="150" title="150%">x5</a>
         </div>
       </div>
-      <label class="check-setting" title="WidthFitMode">
-        <input id="view-g1-width-fit" type="checkbox" checked>
-        G1 · Подгонять строки по ширине
-      </label>
       <label class="check-setting">
         <input id="view-g1-invert" type="checkbox">
         Инверсия фона экрана

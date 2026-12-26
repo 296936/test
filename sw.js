@@ -1,5 +1,5 @@
 'use strict';
-importScripts('coll/media.js?v=c90a082584c5', 'media-store.js?v=121e435225dd');
+importScripts('coll/media.js?v=93d4e0ffb8b8', 'media-store.js?v=121e435225dd');
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));

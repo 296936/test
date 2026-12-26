@@ -32,12 +32,11 @@ function cloneBlock(id) {
   return document.getElementById(id).content.firstElementChild.cloneNode(true);
 }
 
-function songRow(song, track, template, first) {
+function songRow(song, track, header) {
   const row = cloneBlock('song');
   const link = row.querySelector('[data-track]');
   link.href = '?track=' + encodeURIComponent(track.id);
   link.dataset.track = track.id;
-  link.querySelector('strong').textContent = song.songTitle;
   const icon = link.querySelector('.track-icon');
   if (song.emoji || song.mp3Icon) {
     row.classList.add('has-icon');
@@ -51,24 +50,24 @@ function songRow(song, track, template, first) {
     }
   } else icon.remove();
 
-  // Переключаем только Details. Остальные поля шаблона сохраняем в обоих режимах.
-  function addFields(record, mode) {
-    const parts = trackTitleParts(template, {...track, song: record});
-    const at = parts.findIndex(part => part.isTitle);
-    const before = at > 0 ? parts.slice(0, at).map(part => part.text).join('') : '';
-    const after = parts.slice(at + 1).map(part => part.text).join('');
-    if (before) link.before(element('span', before, 'track-details' + mode));
-    if (after) link.after(element('span', after, 'track-details' + mode));
+  // В старых сборках название и подробности хранились в одном шаблоне.
+  const titleTemplate = header.indexDetailsTemplate === undefined ? '%Title%' : header.indexTitleTemplate;
+  const detailsTemplate = header.indexDetailsTemplate ?? ', %Year% (%Details%)';
+  // В каталоге нового формата полная подпись каждого MP3 уже собрана BuildTrackTitle.
+  const details = track.trackDet?.slice(1, -1) ?? song.details;
+  const classes = {tracktitle: 'track-title', tracktit: 'track-tit', trackyear: 'track-year',
+    trackdet: 'track-det', about: 'song-about'};
+  function addCaption(template, fallback, tag, className, insert) {
+    const parts = trackTitleParts(template, track, fallback, {details});
+    if (!parts.length) return;
+    const node = element(tag, undefined, className);
+    for (const {key, text} of parts) {
+      node.append(classes[key] ? element('span', text, classes[key]) : text);
+    }
+    insert(node);
   }
-  // У каждого MP3 релиза свой RecLev. Добавляем его только в подпись каталога.
-  const details = [song.details, track.recLev].filter(Boolean).join(', ');
-  if (details && /%Details%/i.test(template)) {
-    addFields({...song, details}, ' without-about');
-    addFields({...song, details: ''}, ' with-about');
-  } else addFields(song, '');
-  const about = row.querySelector('.song-about');
-  if (first && song.about) about.textContent = song.about;
-  else about.remove();
+  addCaption(titleTemplate, '%TrackTit%', 'strong', '', node => link.append(node));
+  addCaption(detailsTemplate, '', 'span', 'track-details', node => link.after(node));
   return row;
 }
 
@@ -123,7 +122,7 @@ function setupSongPanel(output, tracks, player) {
 
   function showLyrics(song) {
     currentVerse = undefined;
-    text.replaceChildren();
+    text.replaceChildren(lyricsHeading(song));
     const lyrics = song.cardLyrics ?? song;
     const verseTexts = lyrics.verses.map(verse => {
       // В редакторской версии уже расставлены знаки препинания.
@@ -142,7 +141,6 @@ function setupSongPanel(output, tracks, player) {
       text.append(p);
     });
     insertVerseBreaks(text, lyrics);
-    if (lyrics.year) text.append(element('p', lyrics.year));
     paragraphs = text.querySelectorAll('[data-verse]');
   }
 
@@ -206,8 +204,8 @@ function renderIndex(catalog, tracks, player) {
     }
     for (const [position, song] of album.songs.entries()) {
       appendInserts(position);
-      for (const [index, id] of song.tracks.entries()) {
-        list.append(songRow(song, tracks.get(id), catalog.header.indexTitleTemplate, index === 0));
+      for (const id of song.tracks) {
+        list.append(songRow(song, tracks.get(id), catalog.header));
       }
     }
     appendInserts(album.songs.length);

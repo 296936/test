@@ -5,29 +5,43 @@ function mp3Date(filename) {
   return filename.match(/^(?:rec|.+_)(\d{6})(?:_.*|fx|cas|war)?\.mp3$/i)?.[1] || '';
 }
 
-function trackTitleParts(template, track) {
+function trackTitleParts(template, track, fallback = '%Title%', overrides = {}) {
   const song = track.song;
   const fields = {
     ...track.mp3Info,
     title: song?.songTitle || track.title,
+    year: song?.year || '',
     details: song?.details || '',
+    about: song?.about?.trim() ? ' - ' + song.about.trim() : '',
+    tracktitle: track.title,
+    tracktit: track.trackYear === undefined ? song?.songTitle || track.title : track.trackTit,
+    trackyear: track.trackYear ?? track.trackTit?.slice(song.songTitle.length) ?? '',
+    trackdet: track.trackDet,
     mp3name: song?.mp3Name || track.name,
     mp3date: mp3Date(track.name),
+    ...overrides,
   };
-  let pattern = template || '%Title%';
-  for (const key of ['details', 'mp3date']) {
+  let pattern = template || fallback;
+  // Совместимость с каталогом до выделения TrackYear.
+  pattern = pattern.replace(/%TrackSuffix%/gi, '%TrackYear% %TrackDet%');
+  for (const key of ['year', 'details', 'mp3date', 'trackyear', 'trackdet']) {
     if (fields[key]) continue;
     const token = '%' + key + '%';
     pattern = pattern.replace(new RegExp(token + '\\s*,\\s*|,\\s*' + token + '|' + token, 'gi'), '');
   }
-  pattern = pattern.replace(/[ \t]*\(\s*\)/g, '').trim();
-  // Split before substitution so literal macro-like text in a title stays intact.
-  return (pattern || '%Title%').split(/(%(?:Title|Details|MP3Name|MP3Date|FileSize|Bitrate|SampleRate|Channels|Duration)%)/i)
-    .map((part, i) => {
-      if (i % 2 === 0) return {text: part};
-      const key = part.slice(1, -1).toLowerCase();
-      return {text: fields[key] || '—', isTitle: key === 'title'};
-    });
+  pattern = pattern.replace(/[ \t]*\(\s*\)/g, '')
+    .replace(/[ \t]*%About%/gi, fields.about ? '%About%' : '').trimEnd();
+  // Вторая часть строки сохраняет пробел перед скобками, если года нет.
+  if (fallback) pattern = pattern.trimStart() || fallback;
+  const tokens = /%(Title|Year|Details|About|TrackTitle|TrackTit|TrackYear|TrackDet|MP3Name|MP3Date|FileSize|Bitrate|SampleRate|Channels|Duration)%/i;
+  return pattern.split(tokens).map((part, i) => {
+    const key = i % 2 ? part.toLowerCase() : '';
+    return {key, text: key ? fields[key] || '—' : part};
+  }).filter(part => part.text);
+}
+
+function formatTrackTitle(...args) {
+  return trackTitleParts(...args).map(part => part.text).join('');
 }
 
 // Спектр текущей записи. Один источник на весь срок жизни <audio>.
@@ -216,6 +230,14 @@ function g1HueMatrix(degrees) {
   return row.repeat(3) + '0 0 0 1 0';
 }
 
+// Заголовок движется вместе с текстом, но не занимает метку куплета.
+function lyricsHeading(song) {
+  const heading = document.createElement('div');
+  heading.className = 'lyrics-heading';
+  heading.textContent = (song.playerTitle || song.songTitle) + (song.details ? ' (' + song.details + ')' : '');
+  return heading;
+}
+
 // Разделители занимают свободную строку между куплетами, без своих меток TrackBand.
 function insertVerseBreaks(container, song) {
   if (!song?.verseBreaks?.length) return;
@@ -248,7 +270,6 @@ function verseStarts(song, duration) {
 // Смещение титров определяем по времени MP3.
 function setupViewG1Lyrics(audio, screen, soundActive) {
   const roll = document.getElementById('view-g1-lyrics');
-  const widthFitMode = document.getElementById('view-g1-width-fit');
   let song, frame;
   let points = [];
 
@@ -263,25 +284,9 @@ function setupViewG1Lyrics(audio, screen, soundActive) {
     if (b && soundActive()) frame = requestAnimationFrame(draw);
   }
 
-  // WidthFitMode. Каждый расчёт начинаем с обычного размера из CSS.
-  function fitLines() {
-    roll.classList.toggle('width-fit', widthFitMode.checked);
-    const lines = [...roll.querySelectorAll('p > span')];
-    for (const line of lines) line.style.removeProperty('font-size');
-    if (!widthFitMode.checked || !lines.length) return;
-    const width = lines[0].parentElement.getBoundingClientRect().width;
-    if (!width) return;
-    // Уменьшаем только строки, которые иначе перенесутся на следующую строку.
-    const natural = lines.map(line => line.getBoundingClientRect().width);
-    natural.forEach((size, i) => {
-      if (size > width) lines[i].style.fontSize = (width - 1) / size + 'em';
-    });
-  }
-
   function layout() {
     points = [];
     if (screen.inert || !roll.childElementCount) return;
-    fitLines();
     const duration = audio.duration;
     if (!Number.isFinite(duration) || duration <= 0) return;
     const verses = roll.querySelectorAll('p');
@@ -299,7 +304,7 @@ function setupViewG1Lyrics(audio, screen, soundActive) {
           y: line.offsetTop + line.offsetHeight});
       });
     });
-    // Завершающий разделитель и год не сдвигают время ни одного куплета.
+    // Завершающий разделитель не сдвигает время куплетов.
     const tail = roll.lastElementChild;
     if (tail !== verses[verses.length - 1] && points.length) {
       points.push({time: (points.at(-1).time + duration) / 2,
@@ -314,7 +319,6 @@ function setupViewG1Lyrics(audio, screen, soundActive) {
   });
   observer.observe(roll);
   observer.observe(roll.parentElement);
-  widthFitMode.addEventListener('change', layout);
   document.fonts.addEventListener('loadingdone', layout);
   audio.addEventListener('durationchange', layout);
   for (const event of ['playing', 'pause', 'waiting', 'seeking', 'seeked', 'ended']) {
@@ -328,6 +332,7 @@ function setupViewG1Lyrics(audio, screen, soundActive) {
       song = selected;
       roll.replaceChildren();
       roll.style.transform = '';
+      if (song?.verses?.length) roll.append(lyricsHeading(song));
       for (const text of song?.verses ?? []) {
         const verse = document.createElement('p');
         for (const value of text.split('\n')) {
@@ -338,12 +343,6 @@ function setupViewG1Lyrics(audio, screen, soundActive) {
         roll.append(verse);
       }
       insertVerseBreaks(roll, song);
-      if (song?.year && roll.childElementCount) {
-        const year = document.createElement('div');
-        year.className = 'song-year';
-        year.textContent = song.year;
-        roll.append(year);
-      }
     },
   };
 }
@@ -597,8 +596,8 @@ function createPlayer(tracks, queue, header, output, revealTrack) {
   }
 
   function showTitle(track) {
-    titleText.textContent = trackTitleParts(playerTitleTemplate, track)
-      .map(part => part.text).join('');
+    titleText.textContent = formatTrackTitle(playerTitleTemplate, track, '%Title%',
+      track.song?.playerTitle ? {title: track.song.playerTitle} : {});
     tintEmojis(titleText);
     titleRun.replaceChildren(titleText);
     updateTitleScroll();
@@ -650,7 +649,7 @@ function createPlayer(tracks, queue, header, output, revealTrack) {
     const track = tracks.get(id);
     const song = track?.song;
     playPanel.hidden = playing || !track;
-    const name = song?.songTitle || track?.title || '';
+    const name = song?.playerTitle || song?.songTitle || track?.title || '';
     if (playName.textContent !== name) playName.textContent = name;
     textKey.disabled = !(song?.cardLyrics ?? song)?.verses?.length;
     title.disabled = textKey.disabled;
@@ -890,9 +889,9 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
   const dialog = document.getElementById('player-settings');
   const dock = document.querySelector('.player-dock');
   const unit = dock.querySelector('.unit');
+  const switchRow = dock.querySelector('.view-switch');
   const screen = document.getElementById('view-g1');
   const invertPhoto = document.getElementById('view-g1-invert');
-  const widthFitMode = document.getElementById('view-g1-width-fit');
   const originalPhoto = document.getElementById('view-g1-color');
   const controls = dock.querySelector('.player');
   const pin = document.getElementById('player-pin');
@@ -917,16 +916,17 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     alignSettings();
   });
   const playerResize = new ResizeObserver(() => {
-    const {top, height, width} = unit.getBoundingClientRect();
+    const {top, width, height} = dock.getBoundingClientRect();
     dock.style.setProperty('--strip-width', width + 'px');
     const controlsHeight = controls.getBoundingClientRect().bottom - top;
     dock.style.setProperty('--controls-height', controlsHeight + 'px');
-    dock.style.setProperty('--unit-height', height + 'px');
-    root.style.setProperty('--dock-height', dock.getBoundingClientRect().height + 'px');
+    dock.style.setProperty('--unit-height', (unit.getBoundingClientRect().bottom - top) + 'px');
+    root.style.setProperty('--dock-height', height + 'px');
     alignSettings();
   });
   playerResize.observe(controls);
   playerResize.observe(unit);
+  playerResize.observe(switchRow);
   playerResize.observe(dock);
   window.addEventListener('resize', alignSettings);
 
@@ -943,7 +943,6 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     if (typeof saved?.randomSong === 'boolean') randomSong.checked = saved.randomSong;
     if (typeof saved?.playerPinned === 'boolean') pin.setAttribute('aria-pressed', saved.playerPinned);
     invertPhoto.checked = saved?.invertPhoto === true;
-    widthFitMode.checked = saved?.widthFitMode !== false;
     originalPhoto.checked = saved?.originalPhoto === true;
   } catch (_) { /* The controls also work without storage. */ }
 
@@ -978,7 +977,6 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
       fontScale, showAbout, showBackground: background.checked,
       randomColor: randomColor.checked, randomSong: randomSong.checked, playerPinned,
       invertPhoto: invertPhoto.checked, originalPhoto: originalPhoto.checked,
-      widthFitMode: widthFitMode.checked,
     };
   }
   function saveSettings() {
@@ -1001,7 +999,7 @@ function setupPlayerSettings(loadBackground, setRandomSongs) {
     about.setAttribute('aria-pressed', String(about.getAttribute('aria-pressed') !== 'true'));
     saveSettings();
   });
-  for (const control of [widthFitMode, invertPhoto, originalPhoto, background, randomColor, randomSong]) {
+  for (const control of [invertPhoto, originalPhoto, background, randomColor, randomSong]) {
     control.addEventListener('change', saveSettings);
   }
   return () => {
